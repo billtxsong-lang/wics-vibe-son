@@ -2,7 +2,7 @@
  * Tarot card-draw loading animation.
  *
  *   TarotLoader.show();            // shows the overlay and loops: shuffle -> fan -> pick -> flip
- *   TarotLoader.show({ text: "正在加载" });
+ *   TarotLoader.show({ text: "Loading" });   // custom status text
  *   await TarotLoader.hide();      // fades out and removes it
  *
  * Needs tarot-loading.css. Images are read from ../assets/tarot/ relative to this script,
