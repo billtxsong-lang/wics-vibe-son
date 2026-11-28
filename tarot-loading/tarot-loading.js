@@ -339,6 +339,226 @@
     }
   }
 
+
+  // -------------------------------------------------------------------------
+  // Sound design: synthesized paper cards and chimes, no audio files needed.
+  // -------------------------------------------------------------------------
+  let sharedSound = null;
+
+  class TarotSound {
+    constructor() {
+      this.supported = !!(window.AudioContext || window.webkitAudioContext);
+      this.ctx = null;
+      this.master = null;
+      this.noiseBufferCache = null;
+      this.enabled = true;
+      try { this.enabled = localStorage.getItem("tarot-sound") !== "off"; } catch (e) {}
+      if (this.supported) {
+        this.resumeHandler = () => this.resume();
+        window.addEventListener("pointerdown", this.resumeHandler, { passive: true });
+        window.addEventListener("keydown", this.resumeHandler);
+      }
+    }
+
+    ensure() {
+      if (!this.supported) return null;
+      if (!this.ctx) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.enabled ? 0.7 : 0.0001;
+          if (this.ctx.createDynamicsCompressor) {
+            const comp = this.ctx.createDynamicsCompressor();
+            comp.threshold.value = -18;
+            comp.knee.value = 18;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.003;
+            comp.release.value = 0.25;
+            this.master.connect(comp);
+            comp.connect(this.ctx.destination);
+          } else {
+            this.master.connect(this.ctx.destination);
+          }
+        } catch (e) {
+          this.supported = false;
+          return null;
+        }
+      }
+      return this.ctx;
+    }
+
+    resume() {
+      if (!this.supported) return;
+      const ctx = this.ensure();
+      if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+    }
+
+    active() {
+      if (!this.enabled) return null;
+      const ctx = this.ensure();
+      if (!ctx) return null;
+      if (ctx.state !== "running") {
+        ctx.resume().catch(() => {});
+        return null;
+      }
+      return ctx;
+    }
+
+    setEnabled(on) {
+      this.enabled = !!on;
+      try { localStorage.setItem("tarot-sound", this.enabled ? "on" : "off"); } catch (e) {}
+      if (this.enabled) {
+        this.resume();
+        if (this.ctx && this.master) {
+          this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.master.gain.setTargetAtTime(0.7, this.ctx.currentTime, 0.05);
+        }
+      } else if (this.ctx && this.master) {
+        this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.master.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+      }
+      return this.enabled;
+    }
+
+    toggle() { return this.setEnabled(!this.enabled); }
+
+    noiseBuffer() {
+      if (this.noiseBufferCache) return this.noiseBufferCache;
+      const ctx = this.ctx;
+      const length = Math.floor(ctx.sampleRate * 2);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBufferCache = buffer;
+      return buffer;
+    }
+
+    pan(value = 0) {
+      if (this.ctx.createStereoPanner) {
+        const p = this.ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, value));
+        p.connect(this.master);
+        return p;
+      }
+      return this.master;
+    }
+
+    noiseHit({ delay = 0, duration = 0.06, freq = 1600, q = 1, gain = 0.03, pan = 0, sweep = 0, type = "bandpass" } = {}) {
+      const ctx = this.active();
+      if (!ctx) return;
+      const t = ctx.currentTime + Math.max(0.002, delay);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer();
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.setValueAtTime(freq, t);
+      filter.Q.value = q;
+      if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(40, sweep), t + duration);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(this.pan(pan));
+      src.start(t, Math.random() * 1.2, duration);
+      src.stop(t + duration + 0.03);
+    }
+
+    tone({ delay = 0, freq = 440, slide = 0, duration = 0.4, gain = 0.025, pan = 0, type = "sine" } = {}) {
+      const ctx = this.active();
+      if (!ctx) return;
+      const t = ctx.currentTime + Math.max(0.002, delay);
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + duration);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      osc.connect(env);
+      env.connect(this.pan(pan));
+      osc.start(t);
+      osc.stop(t + duration + 0.04);
+    }
+
+    riffle(round = 0, strength = 1) {
+      const ctx = this.active();
+      if (!ctx) return;
+      const hits = strength > 0.6 ? 9 : 5;
+      for (let i = 0; i < hits; i++) {
+        this.noiseHit({
+          delay: 0.02 + Math.random() * 0.42,
+          duration: 0.025 + Math.random() * 0.035,
+          freq: 1100 + Math.random() * 2100,
+          q: 1.1,
+          gain: (0.012 + Math.random() * 0.018) * strength,
+          pan: (Math.random() * 2 - 1) * 0.72,
+        });
+      }
+      this.noiseHit({ delay: 0.08, duration: 0.42, freq: 480, q: 0.7, gain: 0.018 * strength, pan: -0.2, sweep: 1300, type: "lowpass" });
+      this.tone({ delay: 0.02, freq: 150, slide: 95, duration: 0.35, gain: 0.008 * strength, type: "triangle" });
+    }
+
+    fan() {
+      this.noiseHit({ delay: 0.02, duration: 0.45, freq: 380, q: 0.6, gain: 0.028, pan: -0.3, sweep: 2100 });
+      this.noiseHit({ delay: 0.16, duration: 0.36, freq: 2400, q: 0.7, gain: 0.018, pan: 0.35, sweep: 700 });
+      this.tone({ delay: 0.04, freq: 220, slide: 330, duration: 0.45, gain: 0.009, type: "sine" });
+    }
+
+    select(count = 3) {
+      const ctx = this.active();
+      if (!ctx) return;
+      this.tone({ delay: 0.02, freq: 92, slide: 58, duration: 0.55, gain: 0.045, type: "sine" });
+      this.noiseHit({ delay: 0.06, duration: 0.5, freq: 700, q: 0.8, gain: 0.022, pan: 0, sweep: 2800 });
+      const notes = [392, 523.25, 659.25, 783.99];
+      for (let i = 0; i < Math.min(4, count + 1); i++) {
+        this.tone({ delay: 0.13 + i * 0.065, freq: notes[i], duration: 0.6, gain: 0.015, pan: (i - 1.5) * 0.22, type: "triangle" });
+      }
+    }
+
+    flip(target, index = 0) {
+      const ctx = this.active();
+      if (!ctx) return;
+      const reversed = !target.upright;
+      const notes = reversed ? [329.63, 392, 440, 523.25, 587.33] : [523.25, 659.25, 783.99, 987.77, 1046.5];
+      const note = notes[(target.id + index) % notes.length];
+      const pan = (index - 1) * 0.24;
+      this.noiseHit({ delay: 0.015, duration: 0.085, freq: 2300, q: 0.9, gain: 0.055, pan });
+      this.tone({ delay: 0.015, freq: 155, slide: 82, duration: 0.14, gain: 0.038, type: "sine", pan });
+      this.noiseHit({ delay: 0.28, duration: 0.13, freq: 4200, q: 1.4, gain: 0.028, pan });
+      this.tone({ delay: 0.29, freq: note, duration: 0.95, gain: 0.026, pan, type: "triangle" });
+      this.tone({ delay: 0.33, freq: note * 1.5, duration: 0.85, gain: 0.014, pan: -pan, type: "sine" });
+      if (reversed) this.tone({ delay: 0.4, freq: note * 0.5, duration: 1.1, gain: 0.012, pan, type: "sine" });
+    }
+
+    complete() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((note, i) => {
+        this.tone({ delay: 0.05 + i * 0.12, freq: note, duration: 1.25, gain: 0.018, pan: (i - 1.5) * 0.18, type: "triangle" });
+      });
+      this.noiseHit({ delay: 0.08, duration: 0.9, freq: 2600, q: 1.2, gain: 0.012, pan: 0, sweep: 700 });
+    }
+
+    error() {
+      this.tone({ delay: 0.02, freq: 330, slide: 180, duration: 0.42, gain: 0.035, type: "triangle" });
+      this.tone({ delay: 0.2, freq: 220, slide: 110, duration: 0.6, gain: 0.026, type: "sine" });
+      this.noiseHit({ delay: 0.04, duration: 0.3, freq: 900, q: 0.6, gain: 0.02, pan: 0, sweep: 300 });
+    }
+
+    click() {
+      this.noiseHit({ delay: 0.005, duration: 0.045, freq: 2600, q: 1.2, gain: 0.026, pan: 0 });
+      this.tone({ delay: 0.005, freq: 740, slide: 920, duration: 0.08, gain: 0.014, type: "sine" });
+    }
+  }
+
+  function getSound() {
+    if (!sharedSound) sharedSound = new TarotSound();
+    return sharedSound;
+  }
+
   class Loader {
     constructor(opts) {
       this.base = (opts.assetsBase || DEFAULT_BASE).replace(/\/?$/, "/");
@@ -350,6 +570,9 @@
       this.moodsOff = opts.moods === false;      // default: each card changes the atmosphere
       this.continueLabel = opts.continueLabel || ""; // optional button after the last card
       this.onFlip = opts.onFlip || null;
+      this.sound = getSound();
+      this.soundCues = 0;
+      this.sound.resume(); // show() is normally called from a user gesture
       this.build(opts.text || "Drawing your card");
       this.loop();
     }
@@ -414,6 +637,25 @@
       status.textContent = text;
       root.appendChild(status);
       this.status = status;
+
+      if (this.sound.supported) {
+        const soundBtn = document.createElement("button");
+        soundBtn.type = "button";
+        soundBtn.className = "tarot-loader__sound";
+        const syncSound = () => {
+          soundBtn.textContent = this.sound.enabled ? "Sound on" : "Sound off";
+          soundBtn.setAttribute("aria-pressed", String(this.sound.enabled));
+          soundBtn.setAttribute("aria-label", this.sound.enabled ? "Mute sound effects" : "Enable sound effects");
+        };
+        soundBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const on = this.sound.toggle();
+          syncSound();
+          if (on) this.sound.click();
+        });
+        syncSound();
+        root.appendChild(soundBtn);
+      }
 
       this.root = root;
       this.stage = stage;
@@ -492,8 +734,11 @@
 
     async shuffle() {
       const w = this.w;
+      this.soundCues++;
+      const level = this.soundCues <= 2 ? 1 : 0.38;
       this.trailOn([this.cards[0], this.cards[this.cards.length - 1]]);
       for (let round = 0; round < 2 && this.running; round++) {
+        this.sound.riffle(round, level);
         await this.all(this.cards.map((c, i) => {
           const side = i % 2 ? 1 : -1;
           return this.move(c, { x: side * w * 0.62, y: -i * 1.2 - 6, rot: side * 9 }, 220, { delay: i * 12 });
@@ -509,6 +754,7 @@
     async fan() {
       const n = this.cards.length;
       const R = this.h * 1.25;
+      this.sound.fan();
       const spread = 56; // total degrees
       this.cards.forEach((c, i) => { c.el.style.zIndex = i; });
       this.trailOn([this.cards[0], this.cards[n - 1]]);
@@ -547,6 +793,7 @@
       const xs = chosen.map((_, i) => (i - (n - 1) / 2) * gap);
 
       // Lift the chosen cards out of the fan.
+      this.sound.select(n);
       chosen.forEach((c, i) => { c.el.style.zIndex = 200 + i; });
       await this.all(chosen.map((c, i) =>
         this.move(c, { y: c.s.y - this.h * 0.28 }, 260, { delay: i * 120, easing: "ease-out" })));
@@ -578,6 +825,7 @@
 
       // Turn one card face up; reversed cards end upside down.
       const flipCard = async (i) => {
+        this.sound.flip(targets[i], i);
         this.root.classList.add("is-flipping");
         setTimeout(() => this.applyMood(targets[i]), 250);
         const flip = this.move(chosen[i], { ry: 180, rot: targets[i].upright ? 0 : 180, sc: sc * 1.06 }, 720,
@@ -601,6 +849,7 @@
         }
       }
       this.root.classList.add("is-revealed");
+      this.sound.complete();
       this.root.setAttribute("aria-label", "Your cards: " + targets.map((t) =>
         (t.slot ? t.slot + ": " : "") + MAJOR[t.id][1] + (t.upright ? "" : " (reversed)")).join(", "));
       if (this.continueLabel) await this.waitForContinue(this.continueLabel);
@@ -617,6 +866,7 @@
       setTimeout(() => btn.focus({ preventScroll: true }), 400);
       return new Promise((resolve) => btn.addEventListener("click", () => {
         btn.disabled = true;
+        this.sound.click();
         resolve();
       }, { once: true }));
     }
@@ -674,6 +924,7 @@
 
     // The reading could not be made: gather the deck, dim it and show the message.
     async showError(message) {
+      this.sound.error();
       this.trailOff();
       await this.stack(400);
       await this.all(this.cards.map((c) => this.fade(c, 0.35, 500)));
@@ -754,5 +1005,6 @@
       await l.destroy();
     },
     cards: MAJOR.map(([file, name]) => ({ file, name })),
+    sound: getSound(),
   };
 })();

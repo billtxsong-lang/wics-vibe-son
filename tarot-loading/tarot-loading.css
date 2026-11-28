@@ -349,3 +349,39 @@
   box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 60%, transparent);
   outline: none;
 }
+
+/* Sound toggle (Web Audio, no audio files) */
+.tarot-loader__sound {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 46%, transparent);
+  border-radius: 999px;
+  color: var(--gold);
+  background: rgba(7, 8, 18, 0.58);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.tarot-loader__sound::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.tarot-loader__sound:hover { border-color: var(--gold); background: rgba(24, 22, 38, 0.78); }
+.tarot-loader__sound:focus-visible { outline: 2px solid #fff1c8; outline-offset: 3px; }
+.tarot-loader__sound[aria-pressed="false"] { opacity: 0.58; }
+.tarot-loader__sound[aria-pressed="false"]::before { box-shadow: none; }
