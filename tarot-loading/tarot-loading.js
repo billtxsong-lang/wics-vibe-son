@@ -239,6 +239,8 @@
       this.facesBase = (opts.facesBase || DEFAULT_FACES).replace(/\/?$/, "/");
       this.running = true;
       this.target = null;
+      this.tapToFlip = opts.tapToFlip !== false; // default: the user turns the cards over
+      this.onFlip = opts.onFlip || null;
       this.build(opts.text || "Drawing your card");
       this.loop();
     }
@@ -302,6 +304,7 @@
       status.className = "tarot-loader__status";
       status.textContent = text;
       root.appendChild(status);
+      this.status = status;
 
       this.root = root;
       this.stage = stage;
@@ -462,10 +465,11 @@
         `<div class="num">${ROMAN[t.id]}</div><div class="name">${MAJOR[t.id][1]}</div>` +
         `${t.upright ? "" : '<div class="rev">Reversed</div>'}</div>`).join("");
 
-      // Flip one by one; reversed cards end upside down.
       this.caption.classList.add("is-visible");
-      this.root.classList.add("is-flipping");
-      for (let i = 0; i < n && this.running; i++) {
+
+      // Turn one card face up; reversed cards end upside down.
+      const flipCard = async (i) => {
+        this.root.classList.add("is-flipping");
         const flip = this.move(chosen[i], { ry: 180, rot: targets[i].upright ? 0 : 180, sc: sc * 1.06 }, 720,
           { easing: "cubic-bezier(.45,.05,.3,1)" });
         // Flash and burst of sparks as the face turns towards us.
@@ -475,11 +479,57 @@
         }, 330);
         await flip;
         this.caption.children[i].classList.add("is-visible");
-        if (i < n - 1) await sleep(250);
+        if (this.onFlip) this.onFlip(targets[i], i);
+      };
+
+      if (this.tapToFlip) {
+        await this.waitForTaps(chosen, targets, flipCard);
+      } else {
+        for (let i = 0; i < n && this.running; i++) {
+          await flipCard(i);
+          if (i < n - 1) await sleep(250);
+        }
       }
       this.root.classList.add("is-revealed");
       this.root.setAttribute("aria-label", "Your cards: " + targets.map((t) =>
         (t.slot ? t.slot + ": " : "") + MAJOR[t.id][1] + (t.upright ? "" : " (reversed)")).join(", "));
+    }
+
+    // Let the user turn each card over themselves (click, tap, or Enter/Space).
+    waitForTaps(chosen, targets, flipCard) {
+      const n = chosen.length;
+      this.setStatus(n === 1 ? "Tap the card to reveal it" : "Tap each card to reveal it", true);
+      let left = n;
+      return new Promise((resolve) => {
+        chosen.forEach((c, i) => {
+          const el = c.el;
+          const label = (targets[i].slot ? targets[i].slot + " " : "") + "card";
+          el.classList.add("is-awaiting");
+          el.setAttribute("role", "button");
+          el.setAttribute("tabindex", "0");
+          el.setAttribute("aria-label", "Reveal the " + label);
+          const go = async (e) => {
+            if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            el.removeEventListener("click", go);
+            el.removeEventListener("keydown", go);
+            el.classList.remove("is-awaiting");
+            el.removeAttribute("role");
+            el.removeAttribute("tabindex");
+            el.removeAttribute("aria-label");
+            await flipCard(i);
+            if (--left === 0) { this.setStatus("", false); resolve(); }
+          };
+          el.addEventListener("click", go);
+          el.addEventListener("keydown", go);
+        });
+        if (chosen[0]) chosen[0].el.focus({ preventScroll: true });
+      });
+    }
+
+    setStatus(text, isPrompt) {
+      this.status.textContent = text;
+      this.root.classList.toggle("is-prompting", !!isPrompt);
     }
 
     // The reading could not be made: gather the deck, dim it and show the message.
@@ -542,6 +592,8 @@
     // Resolves once the cards are face up (or the error is shown).
     reveal(data, opts = {}) {
       const loader = current || this.show(opts);
+      if ("tapToFlip" in opts) loader.tapToFlip = opts.tapToFlip !== false;
+      if (opts.onFlip) loader.onFlip = opts.onFlip;
       if (data && typeof data === "object" && !Array.isArray(data) && "error" in data) {
         return loader.requestReveal({ error: data.error || "Something went wrong. Please try again." });
       }

@@ -2,14 +2,14 @@
 
 ## Tarot Card-Draw Loading Animation (`tarot-loading`)
 
-A loading screen for the reading. While the data loads, the deck keeps **shuffling and spreading into a fan**. When the result arrives, the animation turns over **exactly the cards the data decided** — nothing on screen is chosen at random. Reversed cards land upside down, and each card shows its position, number and name.
+A loading screen for the reading. While the data loads, the deck keeps **shuffling and spreading into a fan**. When the result arrives, **exactly the cards the data decided** are dealt face down — nothing on screen is chosen at random — and the user **taps each card to turn it over** (click, tap, or Enter/Space). Reversed cards land upside down, and each card shows its position, number and name.
 
 The scene is built to feel mysterious rather than plain:
 
 - a slowly rotating zodiac magic circle (zodiac signs, planets, hexagram) behind the deck, glowing brighter when cards are picked
 - drifting nebula clouds, rising gold dust and occasional shooting stars
 - sparkle trails while the cards shuffle and fan out
-- a ring of light when a card is chosen, a flash and burst of sparks as each card turns face up, and rotating light rays behind the revealed cards
+- cards waiting to be turned over glow and lift on hover; a ring of light when a card is chosen, a flash and burst of sparks as each card turns face up, and rotating light rays behind the revealed cards
 
 ### Preview
 
@@ -27,7 +27,7 @@ python3 -m http.server
 <script>
   TarotLoader.show({ text: "Reading your year" });   // shuffle while loading
   const reading = await fetch("/api/tarot.php", { method: "POST", body: ... }).then((r) => r.json());
-  await TarotLoader.reveal(reading);                  // flips exactly these cards, or shows reading.error
+  await TarotLoader.reveal(reading);                  // deals these cards; resolves once the user has turned them all over
   // ...show the reading, then:
   TarotLoader.hide();                                 // fade out and remove
 </script>
@@ -37,6 +37,11 @@ python3 -m http.server
 
 - `{ "user": ..., "cards": [...], "summary": ... }` — flips the three cards; `slot`, `card_id` and `is_upright` decide position, face and orientation (`roast` and `summary` are for the reading page)
 - `{ "error": "..." }` — stops shuffling, dims the deck and shows the message
+
+Options for `reveal(data, options)`:
+
+- `tapToFlip` (default `true`) — wait for the user to turn each card over; `false` flips them automatically one after another
+- `onFlip(card, index)` — called after each card turns face up, e.g. to show that card's `roast`
 
 It also accepts just the `cards` array or a single card (`18`, `"The Moon"`). If the request itself fails, call `TarotLoader.fail("message")`.
 

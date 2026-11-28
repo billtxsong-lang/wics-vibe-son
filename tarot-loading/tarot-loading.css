@@ -279,3 +279,23 @@
 }
 .tarot-loader.is-failed .tarot-loader__status { opacity: 0; }
 .tarot-loader.is-failed .tarot-fx-circle { opacity: 0.14; filter: grayscale(0.6); }
+
+/* Waiting for the user to turn a card over */
+.tarot-card.is-awaiting { cursor: pointer; outline: none; }
+.tarot-card.is-awaiting .tarot-card__back {
+  animation: tarot-beckon 1.8s ease-in-out infinite;
+  transition: translate 0.25s ease;
+}
+.tarot-card.is-awaiting:hover .tarot-card__back,
+.tarot-card.is-awaiting:focus-visible .tarot-card__back { translate: 0 -8px; }
+.tarot-card.is-awaiting:focus-visible .tarot-card__back { outline: 2px solid #fff1c8; outline-offset: 4px; }
+@keyframes tarot-beckon {
+  0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(230, 196, 106, 0.35), 0 10px 30px rgba(0, 0, 0, 0.5); }
+  50% { box-shadow: 0 0 0 2px #fff1c8, 0 0 42px rgba(246, 220, 150, 0.85), 0 10px 30px rgba(0, 0, 0, 0.5); }
+}
+.tarot-loader.is-prompting .tarot-loader__status { opacity: 1; font-size: 15px; }
+.tarot-loader.is-prompting .tarot-loader__status::after { content: none; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card.is-awaiting .tarot-card__back { animation: none; box-shadow: 0 0 0 2px #fff1c8, 0 0 30px rgba(246, 220, 150, 0.7); }
+}
