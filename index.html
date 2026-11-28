@@ -7,7 +7,7 @@
   <meta name="author" content="Song Tianxiang, Li Xinrui">
   <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
   <meta name="theme-color" content="#0b0d1a">
-  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=8">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=9">
   <style>
     :root {
       --bg: #080a14;
@@ -452,7 +452,7 @@
     </footer>
   </div>
 
-  <script src="tarot-loading/tarot-loading.js?v=8"></script>
+  <script src="tarot-loading/tarot-loading.js?v=9"></script>
   <script>
     (() => {
       "use strict";
@@ -635,8 +635,6 @@
         backdrop.classList.add("is-reading");
         scene.setMood(null);
         requestAnimationFrame(() => cardsEl.classList.add("is-shown"));
-        // Solo violin for the reveal: Bach, Allemanda from Partita No. 2 in D minor (CC0 recording).
-        TarotLoader.sound.playViolin("assets/audio/bach-allemanda-bwv1004.mp3");
         await TarotLoader.hide();
         setTimeout(() => cardsEl.classList.add("is-awake"), 500); // cards start to glow
       }
@@ -673,6 +671,8 @@
         setStatus("Consulting the deck…");
         result.hidden = true;
         TarotLoader.show({ text: "Shuffling your GitHub history" });
+        // Bach's solo violin starts with the shuffle and carries into the reading.
+        TarotLoader.sound.playViolin("assets/audio/bach-allemanda-bwv1004.mp3");
 
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 30000);
@@ -702,6 +702,7 @@
           await TarotLoader.reveal(data, { continueLabel: "Read your cards" });
           await showReading();
         } catch (error) {
+          TarotLoader.sound.stopViolin(0.8);
           await TarotLoader.hide();
           const message = error.name === "AbortError"
             ? "The reading took too long. Try again."
