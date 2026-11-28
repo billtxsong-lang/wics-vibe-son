@@ -2,11 +2,18 @@
 
 ## Tarot Card-Draw Loading Animation (`tarot-loading`)
 
-A loading screen that draws a tarot card while the page loads: the deck is **shuffled → spread into a fan → one card is picked → flipped over** to reveal a random card from the 22 Major Arcana, with its number and name shown below it. The cycle repeats until loading finishes.
+A loading screen for the reading. While the data loads, the deck keeps **shuffling and spreading into a fan**. When the result arrives, the animation turns over **exactly the cards the data decided** — nothing on screen is chosen at random. Reversed cards land upside down, and each card shows its position, number and name.
+
+The scene is built to feel mysterious rather than plain:
+
+- a slowly rotating zodiac magic circle (zodiac signs, planets, hexagram) behind the deck, glowing brighter when cards are picked
+- drifting nebula clouds, rising gold dust and occasional shooting stars
+- sparkle trails while the cards shuffle and fan out
+- a ring of light when a card is chosen, a flash and burst of sparks as each card turns face up, and rotating light rays behind the revealed cards
 
 ### Preview
 
-Run this from the repository root, then open http://localhost:8000/tarot-loading/ (add `?stay` to keep the animation on screen):
+Run this from the repository root, then open http://localhost:8000/tarot-loading/ (`?stay` keeps it shuffling, `?card=18` reveals a single given card):
 
 ```bash
 python3 -m http.server
@@ -18,14 +25,19 @@ python3 -m http.server
 <link rel="stylesheet" href="tarot-loading/tarot-loading.css">
 <script src="tarot-loading/tarot-loading.js"></script>
 <script>
-  TarotLoader.show();   // start the animation; optional: { text: "Loading" }
-  // ...when loading is done
-  TarotLoader.hide();   // fade out and remove
+  TarotLoader.show({ text: "Reading your year" });   // shuffle while loading
+  const reading = await fetch("/api/tarot.php", { method: "POST", body: ... }).then((r) => r.json());
+  await TarotLoader.reveal(reading.cards);            // flips exactly these cards
+  // ...show the reading, then:
+  TarotLoader.hide();                                 // fade out and remove
 </script>
 ```
 
+`reveal()` takes one card or a list of up to three. A card can be a number (`18`), a name (`"The Moon"`), or an object from the API: `{ "slot": "present", "card_id": 12, "is_upright": false }`.
+
 - Plain HTML/CSS/JavaScript with no dependencies or build step.
-- Respects the system "reduce motion" setting: only the card flip is shown, without the shuffle and fan.
+- Card faces are read from `assets/cards/NN.webp`, the card back from `assets/tarot/back.png`.
+- Respects the system "reduce motion" setting: the shuffle, fan and moving effects are skipped and only the reveal is shown.
 
 ## Assets
 
