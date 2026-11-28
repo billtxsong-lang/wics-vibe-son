@@ -7,30 +7,47 @@
   <link rel="stylesheet" href="tarot-loading.css">
   <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c0e26; color: #eee;
-           font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
-    main { text-align: center; padding: 16px; }
-    button { font: inherit; padding: 10px 20px; border-radius: 8px; border: 1px solid #e6c46a;
+           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { text-align: center; padding: 16px; max-width: 520px; }
+    button { font: inherit; padding: 10px 20px; margin: 6px; border-radius: 8px; border: 1px solid #e6c46a;
              background: transparent; color: #e6c46a; cursor: pointer; }
     button:hover { background: rgba(230, 196, 106, .12); }
   </style>
 </head>
 <body>
   <main>
-    <h1>Page loaded</h1>
-    <p>Click the button to replay the card-draw loading animation (ends automatically after 15 seconds).</p>
-    <button id="again">Replay</button>
+    <h1>Tarot loading demo</h1>
+    <p>The cards keep shuffling while the reading loads (simulated here with a 3-second delay),
+       then exactly the cards returned by the API are turned over.</p>
+    <button id="three">Three-card reading</button>
+    <button id="one">Single card</button>
   </main>
 
   <script src="tarot-loading.js"></script>
   <script>
-    function demo(ms) {
-      TarotLoader.show();
-      setTimeout(() => TarotLoader.hide(), ms);
+    // Same shape as the `cards` array returned by api/tarot.php.
+    const SAMPLE_READING = [
+      { slot: "past", card_id: 18, is_upright: true },
+      { slot: "present", card_id: 12, is_upright: false },
+      { slot: "future", card_id: 17, is_upright: true },
+    ];
+    const fakeApi = (result) => new Promise((r) => setTimeout(() => r(result), 3000));
+
+    async function demo(cards) {
+      await TarotLoader.hide();
+      TarotLoader.show({ text: "Reading your year" });
+      const result = await fakeApi(cards);     // replace with fetch("/api/tarot.php", ...)
+      await TarotLoader.reveal(result);
+      setTimeout(() => TarotLoader.hide(), 5000);
     }
-    // Add ?stay to the URL to keep the loader on screen.
-    if (location.search.includes("stay")) TarotLoader.show();
-    else demo(15000);
-    document.getElementById("again").onclick = () => demo(15000);
+
+    document.getElementById("three").onclick = () => demo(SAMPLE_READING);
+    document.getElementById("one").onclick = () => demo(18);
+
+    // URL options: ?stay keeps shuffling forever, ?card=18 reveals one given card.
+    const params = new URLSearchParams(location.search);
+    if (params.has("stay")) TarotLoader.show();
+    else demo(params.has("card") ? params.get("card") : SAMPLE_READING);
   </script>
 </body>
 </html>

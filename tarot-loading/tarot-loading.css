@@ -67,6 +67,19 @@
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
 .tarot-loader__caption.is-visible { opacity: 1; transform: none; }
+.tarot-loader__caption {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), 1fr);
+  max-width: 100vw;
+}
+.tarot-loader__caption .item { opacity: 0; transform: translateY(6px); transition: opacity 0.45s ease, transform 0.45s ease; }
+.tarot-loader__caption .item.is-visible { opacity: 1; transform: none; }
+.tarot-loader__caption .slot { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.55; margin-bottom: 6px; }
+.tarot-loader__caption .rev { font-family: Georgia, "Times New Roman", serif; font-size: 12px; font-style: italic; letter-spacing: 0.1em; opacity: 0.75; margin-top: 3px; }
+.tarot-loader__caption[style*="--cols: 3"] .name,
+.tarot-loader__caption[style*="--cols: 2"] .name { font-size: 15px; }
+.tarot-loader__status { transition: opacity 0.4s ease; }
+.tarot-loader.is-revealed .tarot-loader__status { opacity: 0; }
 .tarot-loader__caption .num { font-family: Georgia, "Times New Roman", serif; font-size: 13px; letter-spacing: 0.3em; opacity: 0.7; }
 .tarot-loader__caption .name { font-family: Georgia, "Times New Roman", serif; font-size: 22px; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 4px; }
 

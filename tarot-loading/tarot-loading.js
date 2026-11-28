@@ -1,12 +1,16 @@
 /*
  * Tarot card-draw loading animation.
  *
- *   TarotLoader.show();            // shows the overlay and loops: shuffle -> fan -> pick -> flip
- *   TarotLoader.show({ text: "Loading" });   // custom status text
- *   await TarotLoader.hide();      // fades out and removes it
+ *   TarotLoader.show();                    // shuffle -> fan, repeated while data loads
+ *   const data = await fetch(...).then(r => r.json());
+ *   await TarotLoader.reveal(data.cards);  // flips exactly these cards (1-3), no randomness
+ *   await TarotLoader.hide();              // fades out and removes it
  *
- * Needs tarot-loading.css. Images are read from ../assets/tarot/ relative to this script,
- * or from the `assetsBase` option.
+ * reveal() accepts a card id (0-21), "18_Moon", "The Moon", or API objects
+ * { slot: "past", card_id: 18, is_upright: false }. Reversed cards end upside down.
+ *
+ * Needs tarot-loading.css. The card back is read from ../assets/tarot/back.png and the
+ * faces from ../assets/cards/NN.webp relative to this script (options: assetsBase, facesBase).
  */
 (function () {
   "use strict";
@@ -41,8 +45,28 @@
 
   const scriptSrc = document.currentScript && document.currentScript.src;
   const DEFAULT_BASE = scriptSrc ? new URL("../assets/tarot/", scriptSrc).href : "assets/tarot/";
+  const DEFAULT_FACES = scriptSrc ? new URL("../assets/cards/", scriptSrc).href : "assets/cards/";
   const DECK_SIZE = 9;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pad = (n) => String(n).padStart(2, "0");
+
+  // Accepts 18, "18", "18_Moon", "The Moon", or an API card {card_id, is_upright, slot}.
+  function normalizeCard(c) {
+    let id, upright = true, slot = "";
+    if (c && typeof c === "object") {
+      id = c.card_id ?? c.id;
+      if (c.is_upright === false || c.upright === false) upright = false;
+      if (c.slot) slot = String(c.slot);
+    } else {
+      id = c;
+    }
+    if (typeof id === "string") {
+      const byName = MAJOR.findIndex(([file, name]) => name.toLowerCase() === id.toLowerCase() || file === id);
+      id = byName >= 0 ? byName : parseInt(id, 10);
+    }
+    if (!Number.isInteger(id) || id < 0 || id > 21) throw new Error("TarotLoader: unknown card " + JSON.stringify(c));
+    return { id, upright, slot };
+  }
 
   let current = null; // the running loader instance
 
@@ -50,8 +74,9 @@
     constructor(opts) {
       this.base = (opts.assetsBase || DEFAULT_BASE).replace(/\/?$/, "/");
       this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.facesBase = (opts.facesBase || DEFAULT_FACES).replace(/\/?$/, "/");
       this.running = true;
-      this.lastPick = -1;
+      this.target = null;
       this.build(opts.text || "Drawing your card");
       this.loop();
     }
@@ -129,12 +154,6 @@
     }
     all(promises) { return Promise.all(promises); }
 
-    pickCard() {
-      let i;
-      do { i = Math.floor(Math.random() * MAJOR.length); } while (i === this.lastPick && MAJOR.length > 1);
-      this.lastPick = i;
-      return MAJOR[i];
-    }
     loadImage(img, src) {
       img.src = src;
       const ready = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
@@ -174,41 +193,65 @@
       }));
     }
 
-    async reveal() {
-      const k = Math.floor(Math.random() * this.cards.length);
-      const chosen = this.cards[k];
-      const [file, name] = this.pickCard();
-      const numeral = ROMAN[parseInt(file, 10)];
-      const imgReady = this.loadImage(chosen.img, this.base + "major/" + file + ".jpg");
+    // Called by TarotLoader.reveal(): remember which cards to show; the loop picks it up
+    // after the current shuffle/fan finishes.
+    requestReveal(targets) {
+      if (this.revealing) return this.revealing;
+      this.target = targets;
+      this.revealing = new Promise((resolve) => { this.resolveReveal = resolve; });
+      return this.revealing;
+    }
 
-      // Lift the chosen card out of the fan.
-      chosen.el.style.zIndex = 200;
-      await this.move(chosen, { y: chosen.s.y - this.h * 0.28 }, 260, { easing: "ease-out" });
-      chosen.el.classList.add("is-chosen");
+    async showTargets(targets) {
+      const n = targets.length;
+      // Fixed (not random) cards from the fan: the middle one, or three evenly spaced.
+      const mid = Math.floor(this.cards.length / 2);
+      const picks = n === 1 ? [mid] : n === 2 ? [mid - 2, mid + 2] : [mid - 3, mid, mid + 3];
+      const chosen = picks.map((i) => this.cards[i]);
+      const others = this.cards.filter((c) => !chosen.includes(c));
+      const imgsReady = Promise.all(chosen.map((c, i) => this.loadImage(c.img, this.facesBase + pad(targets[i].id) + ".webp")));
 
-      // Others gather behind the chosen card and dim; chosen comes to center.
-      const others = this.cards.filter((c) => c !== chosen);
+      // Single card sits large in the middle; several cards sit side by side.
+      const sc = n === 1 ? 1.2 : 0.9;
+      const gap = this.w * (n === 1 ? 0 : 1.02);
+      const xs = chosen.map((_, i) => (i - (n - 1) / 2) * gap);
+
+      // Lift the chosen cards out of the fan.
+      chosen.forEach((c, i) => { c.el.style.zIndex = 200 + i; });
+      await this.all(chosen.map((c, i) =>
+        this.move(c, { y: c.s.y - this.h * 0.28 }, 260, { delay: i * 120, easing: "ease-out" })));
+      chosen.forEach((c) => c.el.classList.add("is-chosen"));
+
+      // The rest gather behind and dim; chosen cards move into place.
       await this.all([
-        ...others.map((c, i) => this.move(c, { x: 0, y: this.h * 0.02 - i * 1.2, rot: 0, sc: 0.9 }, 500, { delay: i * 15 })),
-        ...others.map((c) => this.fade(c, 0.15, 500)),
-        this.move(chosen, { x: 0, y: -this.h * 0.08, rot: 0, sc: 1.2 }, 520, { easing: "cubic-bezier(.2,.8,.2,1)" }),
+        ...others.map((c, i) => this.move(c, { x: 0, y: this.h * 0.02 - i * 1.2, rot: 0, sc: 0.85 }, 500, { delay: i * 15 })),
+        ...others.map((c) => this.fade(c, n === 1 ? 0.15 : 0, 500)),
+        ...chosen.map((c, i) => this.move(c, { x: xs[i], y: -this.h * 0.08, rot: 0, sc }, 520,
+          { delay: i * 60, easing: "cubic-bezier(.2,.8,.2,1)" })),
       ]);
 
-      await imgReady;
+      await imgsReady;
       if (!this.running) return;
 
-      // Flip.
-      await this.move(chosen, { ry: 180, sc: 1.28 }, 720, { easing: "cubic-bezier(.45,.05,.3,1)" });
-      this.caption.innerHTML = `<div class="num">${numeral}</div><div class="name">${name}</div>`;
-      this.caption.classList.add("is-visible");
-      this.root.setAttribute("aria-label", `You drew ${name}`);
-      await sleep(1700);
+      // Captions: one per card.
+      this.caption.style.setProperty("--cols", n);
+      this.caption.style.width = n === 1 ? "" : gap * n + "px";
+      this.caption.innerHTML = targets.map((t) =>
+        `<div class="item">${t.slot ? `<div class="slot">${t.slot}</div>` : ""}` +
+        `<div class="num">${ROMAN[t.id]}</div><div class="name">${MAJOR[t.id][1]}</div>` +
+        `${t.upright ? "" : '<div class="rev">Reversed</div>'}</div>`).join("");
 
-      // Put it back.
-      this.caption.classList.remove("is-visible");
-      await this.move(chosen, { ry: 0, sc: 1 }, 450);
-      chosen.el.classList.remove("is-chosen");
-      await this.all(others.map((c) => this.fade(c, 1, 300)));
+      // Flip one by one; reversed cards end upside down.
+      this.caption.classList.add("is-visible");
+      for (let i = 0; i < n && this.running; i++) {
+        await this.move(chosen[i], { ry: 180, rot: targets[i].upright ? 0 : 180, sc: sc * 1.06 }, 720,
+          { easing: "cubic-bezier(.45,.05,.3,1)" });
+        this.caption.children[i].classList.add("is-visible");
+        if (i < n - 1) await sleep(250);
+      }
+      this.root.classList.add("is-revealed");
+      this.root.setAttribute("aria-label", "Your cards: " + targets.map((t) =>
+        (t.slot ? t.slot + ": " : "") + MAJOR[t.id][1] + (t.upright ? "" : " (reversed)")).join(", "));
     }
 
     async loop() {
@@ -220,11 +263,17 @@
           if (!this.running) break;
           await this.fan();
           await sleep(150);
+        } else if (!this.target) {
+          await sleep(200);
+          continue;
         }
         if (!this.running) break;
-        await this.reveal();
-        if (!this.running) break;
-        if (this.reduced) await sleep(400);
+        if (this.target) {
+          await this.showTargets(this.target);
+          this.resolveReveal();
+          return; // stay on the result until hide()
+        }
+        await sleep(350); // keep shuffling while the data is still loading
       }
     }
 
@@ -240,6 +289,14 @@
     show(opts = {}) {
       if (!current) current = new Loader(opts);
       return current;
+    },
+    // Flip over the cards decided by the data. Takes one card or a list of up to 3
+    // (e.g. the `cards` array from api/tarot.php). Resolves once they are face up.
+    reveal(cards, opts = {}) {
+      const list = (Array.isArray(cards) ? cards : [cards]).slice(0, 3).map(normalizeCard);
+      if (!list.length) throw new Error("TarotLoader.reveal: no cards given");
+      const loader = current || this.show(opts);
+      return loader.requestReveal(list);
     },
     async hide() {
       if (!current) return;
