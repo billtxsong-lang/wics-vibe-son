@@ -12,29 +12,32 @@
   "use strict";
 
   const MAJOR = [
-    ["00_Fool", "愚者", "The Fool"],
-    ["01_Magician", "魔术师", "The Magician"],
-    ["02_High_Priestess", "女祭司", "The High Priestess"],
-    ["03_Empress", "皇后", "The Empress"],
-    ["04_Emperor", "皇帝", "The Emperor"],
-    ["05_Hierophant", "教皇", "The Hierophant"],
-    ["06_Lovers", "恋人", "The Lovers"],
-    ["07_Chariot", "战车", "The Chariot"],
-    ["08_Strength", "力量", "Strength"],
-    ["09_Hermit", "隐者", "The Hermit"],
-    ["10_Wheel_of_Fortune", "命运之轮", "Wheel of Fortune"],
-    ["11_Justice", "正义", "Justice"],
-    ["12_Hanged_Man", "倒吊人", "The Hanged Man"],
-    ["13_Death", "死神", "Death"],
-    ["14_Temperance", "节制", "Temperance"],
-    ["15_Devil", "恶魔", "The Devil"],
-    ["16_Tower", "高塔", "The Tower"],
-    ["17_Star", "星星", "The Star"],
-    ["18_Moon", "月亮", "The Moon"],
-    ["19_Sun", "太阳", "The Sun"],
-    ["20_Judgement", "审判", "Judgement"],
-    ["21_World", "世界", "The World"],
+    ["00_Fool", "The Fool"],
+    ["01_Magician", "The Magician"],
+    ["02_High_Priestess", "The High Priestess"],
+    ["03_Empress", "The Empress"],
+    ["04_Emperor", "The Emperor"],
+    ["05_Hierophant", "The Hierophant"],
+    ["06_Lovers", "The Lovers"],
+    ["07_Chariot", "The Chariot"],
+    ["08_Strength", "Strength"],
+    ["09_Hermit", "The Hermit"],
+    ["10_Wheel_of_Fortune", "Wheel of Fortune"],
+    ["11_Justice", "Justice"],
+    ["12_Hanged_Man", "The Hanged Man"],
+    ["13_Death", "Death"],
+    ["14_Temperance", "Temperance"],
+    ["15_Devil", "The Devil"],
+    ["16_Tower", "The Tower"],
+    ["17_Star", "The Star"],
+    ["18_Moon", "The Moon"],
+    ["19_Sun", "The Sun"],
+    ["20_Judgement", "Judgement"],
+    ["21_World", "The World"],
   ];
+
+  const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+    "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
 
   const scriptSrc = document.currentScript && document.currentScript.src;
   const DEFAULT_BASE = scriptSrc ? new URL("../assets/tarot/", scriptSrc).href : "assets/tarot/";
@@ -49,7 +52,7 @@
       this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.running = true;
       this.lastPick = -1;
-      this.build(opts.text || "正在为你抽牌");
+      this.build(opts.text || "Drawing your card");
       this.loop();
     }
 
@@ -174,7 +177,8 @@
     async reveal() {
       const k = Math.floor(Math.random() * this.cards.length);
       const chosen = this.cards[k];
-      const [file, zh, en] = this.pickCard();
+      const [file, name] = this.pickCard();
+      const numeral = ROMAN[parseInt(file, 10)];
       const imgReady = this.loadImage(chosen.img, this.base + "major/" + file + ".jpg");
 
       // Lift the chosen card out of the fan.
@@ -195,9 +199,9 @@
 
       // Flip.
       await this.move(chosen, { ry: 180, sc: 1.28 }, 720, { easing: "cubic-bezier(.45,.05,.3,1)" });
-      this.caption.innerHTML = `<div class="zh">${zh}</div><div class="en">${en}</div>`;
+      this.caption.innerHTML = `<div class="num">${numeral}</div><div class="name">${name}</div>`;
       this.caption.classList.add("is-visible");
-      this.root.setAttribute("aria-label", `抽到了 ${zh}`);
+      this.root.setAttribute("aria-label", `You drew ${name}`);
       await sleep(1700);
 
       // Put it back.
@@ -243,6 +247,6 @@
       current = null;
       await l.destroy();
     },
-    cards: MAJOR.map(([file, zh, en]) => ({ file, zh, en })),
+    cards: MAJOR.map(([file, name]) => ({ file, name })),
   };
 })();

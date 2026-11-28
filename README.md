@@ -2,7 +2,7 @@
 
 ## Tarot Card-Draw Loading Animation (`tarot-loading`)
 
-A loading screen that draws a tarot card while the page loads: the deck is **shuffled → spread into a fan → one card is picked → flipped over** to reveal a random card from the 22 Major Arcana, with its name shown in English and Chinese. The cycle repeats until loading finishes.
+A loading screen that draws a tarot card while the page loads: the deck is **shuffled → spread into a fan → one card is picked → flipped over** to reveal a random card from the 22 Major Arcana, with its number and name shown below it. The cycle repeats until loading finishes.
 
 ### Preview
 
