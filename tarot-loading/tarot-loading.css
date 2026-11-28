@@ -267,3 +267,15 @@
   .tarot-loader.is-revealed .tarot-loader__stage, .tarot-loader__status { animation: none; }
   .tarot-fx-ring, .tarot-fx-flash { display: none; }
 }
+
+/* Error state */
+.tarot-loader__caption .error {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: min(420px, 86vw);
+  margin: 0 auto;
+  color: #f3dcc0;
+}
+.tarot-loader.is-failed .tarot-loader__status { opacity: 0; }
+.tarot-loader.is-failed .tarot-fx-circle { opacity: 0.14; filter: grayscale(0.6); }

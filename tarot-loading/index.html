@@ -20,34 +20,45 @@
     <p>The cards keep shuffling while the reading loads (simulated here with a 3-second delay),
        then exactly the cards returned by the API are turned over.</p>
     <button id="three">Three-card reading</button>
+    <button id="error">Error response</button>
     <button id="one">Single card</button>
   </main>
 
   <script src="tarot-loading.js"></script>
   <script>
-    // Same shape as the `cards` array returned by api/tarot.php.
-    const SAMPLE_READING = [
-      { slot: "past", card_id: 18, is_upright: true },
-      { slot: "present", card_id: 12, is_upright: false },
-      { slot: "future", card_id: 17, is_upright: true },
-    ];
+    // Example responses from api/tarot.php (success and error), exactly as the API returns them.
+    const SAMPLE_READING = {
+      user: { id: "billtxsong-lang", avatar: "https://avatars.githubusercontent.com/u/235593297?v=4", joined_years: 1.2 },
+      cards: [
+        { slot: "past", card_id: 1, is_upright: true,
+          roast: "The Magician (upright): You know a few languages, rotate tools constantly, and can genuinely turn an idea into code. Stop showing off the stack and turn your brightest repo into a product, not a slide deck." },
+        { slot: "present", card_id: 9, is_upright: true,
+          roast: "The Hermit (upright): Independent, quiet, and willing to think things through alone. Depth is an advantage, but do not let the repo become an island; let outside feedback in occasionally." },
+        { slot: "future", card_id: 11, is_upright: false,
+          roast: "Justice (reversed): The technical debt is collecting interest, and docs and tests have been handed suspended sentences. Debt does not vanish; it returns in a more expensive pose." },
+      ],
+      summary: "The cards are cutting you some slack: the past as The Magician upright, the present as The Hermit upright, the future as Justice reversed. 12 repos, 0 stars, 4 pushes in 30 days. The foundation is decent, the reach is small; polish something until people want to star it.",
+    };
+    const SAMPLE_ERROR = { error: "GitHub user not found. Check the username or profile URL." };
     const fakeApi = (result) => new Promise((r) => setTimeout(() => r(result), 3000));
 
-    async function demo(cards) {
+    async function demo(response) {
       await TarotLoader.hide();
-      TarotLoader.show({ text: "Reading your year" });
-      const result = await fakeApi(cards);     // replace with fetch("/api/tarot.php", ...)
-      await TarotLoader.reveal(result);
+      TarotLoader.show({ text: "Reading your cards" });
+      // In the real page: const response = await fetch("/api/tarot.php", {...}).then((r) => r.json());
+      const result = await fakeApi(response);
+      await TarotLoader.reveal(result);        // the whole response: cards or error
       setTimeout(() => TarotLoader.hide(), 5000);
     }
 
     document.getElementById("three").onclick = () => demo(SAMPLE_READING);
+    document.getElementById("error").onclick = () => demo(SAMPLE_ERROR);
     document.getElementById("one").onclick = () => demo(18);
 
-    // URL options: ?stay keeps shuffling forever, ?card=18 reveals one given card.
+    // URL options: ?stay keeps shuffling forever, ?card=18 reveals one given card, ?error shows the error state.
     const params = new URLSearchParams(location.search);
     if (params.has("stay")) TarotLoader.show();
-    else demo(params.has("card") ? params.get("card") : SAMPLE_READING);
+    else demo(params.has("card") ? params.get("card") : params.has("error") ? SAMPLE_ERROR : SAMPLE_READING);
   </script>
 </body>
 </html>

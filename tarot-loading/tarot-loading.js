@@ -412,6 +412,7 @@
 
     // Called by TarotLoader.reveal(): remember which cards to show; the loop picks it up
     // after the current shuffle/fan finishes.
+    // `targets` is a list of cards, or { error: "message" } to end on an error.
     requestReveal(targets) {
       if (this.revealing) return this.revealing;
       this.target = targets;
@@ -481,6 +482,22 @@
         (t.slot ? t.slot + ": " : "") + MAJOR[t.id][1] + (t.upright ? "" : " (reversed)")).join(", "));
     }
 
+    // The reading could not be made: gather the deck, dim it and show the message.
+    async showError(message) {
+      this.trailOff();
+      await this.stack(400);
+      await this.all(this.cards.map((c) => this.fade(c, 0.35, 500)));
+      const el = document.createElement("div");
+      el.className = "item is-visible error";
+      el.textContent = String(message);
+      this.caption.style.removeProperty("--cols");
+      this.caption.style.width = "";
+      this.caption.replaceChildren(el);
+      this.caption.classList.add("is-visible");
+      this.root.classList.add("is-failed");
+      this.root.setAttribute("aria-label", String(message));
+    }
+
     async loop() {
       await sleep(50); // let layout settle so sizes are known
       while (this.running) {
@@ -496,7 +513,8 @@
         }
         if (!this.running) break;
         if (this.target) {
-          await this.showTargets(this.target);
+          if (this.target.error) await this.showError(this.target.error);
+          else await this.showTargets(this.target);
           this.resolveReveal();
           return; // stay on the result until hide()
         }
@@ -519,13 +537,22 @@
       if (!current) current = new Loader(opts);
       return current;
     },
-    // Flip over the cards decided by the data. Takes one card or a list of up to 3
-    // (e.g. the `cards` array from api/tarot.php). Resolves once they are face up.
-    reveal(cards, opts = {}) {
+    // Flip over the cards decided by the data. Accepts the whole api/tarot.php response
+    // ({ user, cards, summary } or { error }), its `cards` array, or a single card.
+    // Resolves once the cards are face up (or the error is shown).
+    reveal(data, opts = {}) {
+      const loader = current || this.show(opts);
+      if (data && typeof data === "object" && !Array.isArray(data) && "error" in data) {
+        return loader.requestReveal({ error: data.error || "Something went wrong. Please try again." });
+      }
+      const cards = data && typeof data === "object" && Array.isArray(data.cards) ? data.cards : data;
       const list = (Array.isArray(cards) ? cards : [cards]).slice(0, 3).map(normalizeCard);
       if (!list.length) throw new Error("TarotLoader.reveal: no cards given");
-      const loader = current || this.show(opts);
       return loader.requestReveal(list);
+    },
+    // End on an error message, e.g. when the request itself fails.
+    fail(message, opts = {}) {
+      return this.reveal({ error: message }, opts);
     },
     async hide() {
       if (!current) return;

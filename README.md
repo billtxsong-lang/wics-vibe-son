@@ -13,7 +13,7 @@ The scene is built to feel mysterious rather than plain:
 
 ### Preview
 
-Run this from the repository root, then open http://localhost:8000/tarot-loading/ (`?stay` keeps it shuffling, `?card=18` reveals a single given card):
+Run this from the repository root, then open http://localhost:8000/tarot-loading/ (`?stay` keeps it shuffling, `?card=18` reveals a single card, `?error` shows the error state):
 
 ```bash
 python3 -m http.server
@@ -27,13 +27,18 @@ python3 -m http.server
 <script>
   TarotLoader.show({ text: "Reading your year" });   // shuffle while loading
   const reading = await fetch("/api/tarot.php", { method: "POST", body: ... }).then((r) => r.json());
-  await TarotLoader.reveal(reading.cards);            // flips exactly these cards
+  await TarotLoader.reveal(reading);                  // flips exactly these cards, or shows reading.error
   // ...show the reading, then:
   TarotLoader.hide();                                 // fade out and remove
 </script>
 ```
 
-`reveal()` takes one card or a list of up to three. A card can be a number (`18`), a name (`"The Moon"`), or an object from the API: `{ "slot": "present", "card_id": 12, "is_upright": false }`.
+`reveal()` takes the whole response from `api/tarot.php`, so the page can pass it straight through:
+
+- `{ "user": ..., "cards": [...], "summary": ... }` — flips the three cards; `slot`, `card_id` and `is_upright` decide position, face and orientation (`roast` and `summary` are for the reading page)
+- `{ "error": "..." }` — stops shuffling, dims the deck and shows the message
+
+It also accepts just the `cards` array or a single card (`18`, `"The Moon"`). If the request itself fails, call `TarotLoader.fail("message")`.
 
 - Plain HTML/CSS/JavaScript with no dependencies or build step.
 - Card faces are read from `assets/cards/NN.webp`, the card back from `assets/tarot/back.png`.
