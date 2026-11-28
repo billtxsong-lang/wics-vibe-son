@@ -43,6 +43,7 @@ Options for `reveal(data, options)`:
 
 - `tapToFlip` (default `true`) — wait for the user to turn each card over; `false` flips them automatically one after another
 - `onFlip(card, index)` — called after each card turns face up, e.g. to show that card's `roast`
+- `continueLabel` — show a button with this text after the last card; `reveal()` resolves when it is pressed
 
 It also accepts just the `cards` array or a single card (`18`, `"The Moon"`). If the request itself fails, call `TarotLoader.fail("message")`.
 
@@ -93,9 +94,14 @@ minutes and defaults to `480`.
 
 ### Landing page
 
-`frontend/index.html` is the user-facing GitHub Tarot page. It is written to be
-served with `api/`, `assets/`, and `tarot-loading/` as sibling paths, then calls
-`api/tarot.php` and reveals the returned cards through `tarot-loading.js`.
+`index.html` at the repository root is the user-facing GitHub Tarot page, so
+`api/`, `assets/` and `tarot-loading/` sit next to it. It calls `api/tarot.php`,
+builds the reading behind the animation, lets the user turn the three cards over,
+and shows the reading when they press **Read your cards**. Run
+`php -S 127.0.0.1:8080 -t .` and open http://127.0.0.1:8080/.
+
+The earlier 3-second shuffle recording page is kept as `shuffle-demo.html`
+(used by `capture.mjs`).
 
 ### Response
 

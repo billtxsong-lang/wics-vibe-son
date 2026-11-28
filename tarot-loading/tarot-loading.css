@@ -319,3 +319,33 @@
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 34%, transparent) 0deg 5deg, transparent 5deg 13deg);
 }
 .tarot-loader[data-mood="rays"] .tarot-fx-nebula i { opacity: 0.5; }
+
+/* "Read your cards" button after the last card */
+.tarot-loader > .tarot-loader__continue {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, 6vh);
+  z-index: 6;
+  transform: translate(-50%, 10px);
+  opacity: 0;
+  font: inherit;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 13px 30px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, rgba(8, 8, 24, 0.6));
+  color: #fff6dc;
+  cursor: pointer;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: opacity 0.6s ease, transform 0.6s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+.tarot-loader > .tarot-loader__continue.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.tarot-loader > .tarot-loader__continue:hover,
+.tarot-loader > .tarot-loader__continue:focus-visible {
+  background: color-mix(in srgb, var(--accent) 24%, rgba(8, 8, 24, 0.6));
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 60%, transparent);
+  outline: none;
+}

@@ -94,7 +94,7 @@ await send("Emulation.setDeviceMetricsOverride", {
   width: W, height: H, deviceScaleFactor: 1, mobile: false
 });
 
-const url = "file://" + encodeURI(path.join(__dirname, "index.html")) + "?t=0&still=1";
+const url = "file://" + encodeURI(path.join(__dirname, "shuffle-demo.html")) + "?t=0&still=1";
 const loaded = once("Page.loadEventFired");
 await send("Page.navigate", { url });
 await loaded;

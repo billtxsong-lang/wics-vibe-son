@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>塔罗洗牌抽卡 · 3s</title>
+<style>
+  :root {
+    --cw: 200px;
+    --ch: 333px;
+    --gold: #e0c07a;
+    --gold-dim: #9c7d3c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #04050a;
+  }
+  body {
+    display: grid;
+    place-items: center;
+    font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--gold);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    width: 1080px;
+    height: 1080px;
+    position: relative;
+    transform-origin: center center;
+    flex: none;
+  }
+
+  #scene {
+    position: absolute;
+    inset: 0;
+    perspective: 1400px;
+    perspective-origin: 50% 46%;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 85% at 50% 40%, #0b1024 0%, #070a17 45%, #04050c 75%, #020308 100%);
+  }
+
+  /* 桌面暖光 */
+  #scene::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: 1000px;
+    height: 820px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(96, 122, 210, 0.11), rgba(52, 68, 132, 0.05) 52%, transparent 78%);
+    pointer-events: none;
+  }
+
+  /* 暗角 */
+  #scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 95% at 50% 46%, transparent 40%, rgba(0, 0, 0, 0.42) 78%, rgba(0, 0, 0, 0.72) 100%);
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #dfe6ff;
+    box-shadow: 0 0 4px rgba(207, 220, 255, 0.75);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* 桌面投影 */
+  .shadow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 520px;
+    height: 170px;
+    transform: translate(-50%, 150px);
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.28) 55%, transparent 78%);
+    filter: blur(14px);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .aura {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 620px;
+    height: 760px;
+    margin: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(closest-side, rgba(232, 202, 132, 0.30), rgba(224, 186, 106, 0.13) 46%, rgba(84, 116, 214, 0.10) 66%, transparent 80%);
+    filter: blur(26px);
+    opacity: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .aura::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(226, 196, 130, 0.28);
+    transform: scale(0.62);
+    box-shadow: 0 0 60px rgba(226, 196, 130, 0.22) inset;
+  }
+
+  #deck {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    z-index: 10;
+  }
+
+  .card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--cw);
+    height: var(--ch);
+    margin-left: calc(var(--cw) / -2);
+    margin-top: calc(var(--ch) / -2);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0a0d1c;
+    transform-origin: 50% 140%;
+    box-shadow:
+      0 22px 44px rgba(0, 0, 0, 0.55),
+      0 3px 10px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(226, 196, 130, 0.16),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+  }
+
+  .card img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: brightness(1.12) saturate(1.06);
+  }
+
+  /* 牌面高光 */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(148deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 26%, transparent 46%, transparent 74%, rgba(0, 0, 0, 0.22) 100%);
+    pointer-events: none;
+  }
+
+  #sparks {
+    position: absolute;
+    inset: 0;
+    z-index: 5000;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .spark {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff6da 0%, rgba(240, 208, 138, 0.9) 35%, rgba(240, 208, 138, 0) 72%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  #hint {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%);
+    z-index: 6000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px 9px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(224, 192, 122, 0.26);
+    background: rgba(8, 10, 20, 0.55);
+    backdrop-filter: blur(6px);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: rgba(224, 192, 122, 0.82);
+    opacity: 0.9;
+    transition: opacity 0.25s ease;
+    user-select: none;
+  }
+
+  #hint button {
+    appearance: none;
+    border: 1px solid rgba(224, 192, 122, 0.35);
+    background: rgba(224, 192, 122, 0.08);
+    color: var(--gold);
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  #hint button:hover { background: rgba(224, 192, 122, 0.18); }
+
+  body.capture #hint { display: none; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="scene">
+      <div id="stars"></div>
+      <div class="shadow" id="shadow"></div>
+      <div class="aura" id="aura"></div>
+      <div id="deck"></div>
+      <div id="sparks"></div>
+    </div>
+    <div id="hint">
+      <button id="replay" type="button">重播</button>
+      <span>3.0s · 洗牌 → 展牌 → 抽牌</span>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const params = new URLSearchParams(location.search);
+  const CAPTURE = params.has("t");
+  const START_T = Math.max(0, Math.min(3000, Number(params.get("t") || 0)));
+  const DUR = 3000;
+  const N = 15;
+  const HERO = 7;
+
+  if (CAPTURE) document.body.classList.add("capture");
+
+  /* ---------- 确定性随机 ---------- */
+  const frac = (v) => v - Math.floor(v);
+  const rand = (n) => frac(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
+
+  /* ---------- 缓动 ---------- */
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  const easeOutBack = (p) => {
+    const c1 = 1.3, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+  };
+  const EASES = { io: easeInOut, out: easeOut, back: easeOutBack, linear: (p) => p };
+
+  /* ---------- 元素 ---------- */
+  const stage = document.getElementById("stage");
+  const deck = document.getElementById("deck");
+  const aura = document.getElementById("aura");
+  const sparksBox = document.getElementById("sparks");
+  const shadow = document.getElementById("shadow");
+
+  /* 星空 */
+  const starsBox = document.getElementById("stars");
+  const STAR_N = 74;
+  for (let i = 0; i < STAR_N; i++) {
+    const s = document.createElement("i");
+    s.className = "star";
+    const x = rand(i + 1) * 1080;
+    const y = rand(i + 101) * 1080;
+    const r = 0.7 + rand(i + 201) * 1.5;
+    s.style.cssText =
+      `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${r.toFixed(2)}px;height:${r.toFixed(2)}px;` +
+      `opacity:${(0.14 + rand(i + 301) * 0.5).toFixed(2)}`;
+    starsBox.appendChild(s);
+  }
+
+  /* 牌 */
+  const cards = [];
+  for (let i = 0; i < N; i++) {
+    const el = document.createElement("div");
+    el.className = "card";
+    const img = document.createElement("img");
+    img.src = "card-back.svg";
+    img.alt = "";
+    img.decoding = "sync";
+    el.appendChild(img);
+    deck.appendChild(el);
+    cards.push(el);
+  }
+
+  /* ---------- 时间轴 ---------- */
+  const seqOf = (i) => (i < 8 ? i * 2 : (i - 8) * 2 + 1);
+  const thetaOf = (i) => -36 + (72 * i) / (N - 1);
+  const baseJitter = (i) => (rand(i + 7) - 0.5) * 1.2;
+
+  function buildTrack(i) {
+    const jit = baseJitter(i);
+    const seq = seqOf(i);
+    const half = i < 8;
+    const theta = thetaOf(i);
+    const intro = { x: 0, y: 15, rot: jit, z: i * 0.5, sc: 0.98, op: 0.3 };
+    const stack = { x: 0, y: 0, rot: jit, z: i * 0.5, sc: 1, op: 1 };
+    const split = {
+      x: half ? -132 : 132,
+      y: half ? -16 + (i - 3.5) * 2.8 : -16 + (i - 11) * 2.8,
+      rot: jit + (half ? -3.6 : 3.6),
+      z: i * 0.5,
+      sc: 1,
+      op: 1
+    };
+    const merged = { x: 0, y: 0, rot: jit, z: i * 0.5, sc: 1, op: 1 };
+    const fanned = { x: 0, y: 0, rot: theta + jit * 0.25, z: i * 0.5, sc: 1, op: 1 };
+
+    const kf = [];
+    const add = (t, p, ease) => kf.push({ t, ...p, ease: ease || "io" });
+
+    // 开场：牌堆轻轻落定
+    add(0, intro);
+    add(200, stack, "out");
+    add(280, stack);
+
+    // 切牌：两半分开
+    add(460 + seq * 3, split, "io");
+    add(520, split);
+
+    // 弹洗：交错落回牌堆
+    const m0 = 600 + seq * 10;
+    add(m0, {
+      x: split.x * 0.4,
+      y: split.y - 52,
+      rot: split.rot * 1.25,
+      z: i * 0.5,
+      sc: 0.98,
+      op: 1
+    }, "io");
+    add(m0 + 130, merged, "out");
+    add(900, merged);
+
+    // 展牌成扇形
+    add(1200 + seq * 8, fanned, "out");
+    add(1720, fanned);
+
+    if (i === HERO) {
+      // 抽出的牌：抬起、放大、悬浮
+      add(1740, { x: 0, y: -10, rot: theta - 1.4, z: 40, sc: 1.02, op: 1 }, "io");
+      add(2010, { x: 0, y: -154, rot: -1.8, z: 180, sc: 1.15, op: 1 }, "out");
+      add(2340, { x: 0, y: -134, rot: -1.2, z: 180, sc: 1.14, op: 1 });
+      add(3000, { x: 0, y: -128, rot: -1.2, z: 180, sc: 1.14, op: 1 });
+    } else {
+      // 其余的牌收拢、压暗
+      add(1740, fanned);
+      add(2130, { x: 0, y: 62, rot: 0, z: i * 0.4, sc: 0.93, op: 0.4 });
+      add(2400, { x: 0, y: 74, rot: 0, z: i * 0.4, sc: 0.9, op: 0.28 });
+      add(3000, { x: 0, y: 78, rot: 0, z: i * 0.4, sc: 0.9, op: 0.24 });
+    }
+
+    kf.sort((a, b) => a.t - b.t);
+    return kf;
+  }
+
+  const tracks = cards.map((_, i) => buildTrack(i));
+
+  const FIELDS = ["x", "y", "rot", "z", "sc", "op"];
+
+  function sample(track, t) {
+    if (t <= track[0].t) return track[0];
+    const last = track[track.length - 1];
+    if (t >= last.t) return last;
+    for (let k = 1; k < track.length; k++) {
+      const b = track[k];
+      if (t > b.t) continue;
+      const a = track[k - 1];
+      const span = b.t - a.t;
+      const p = span <= 0 ? 1 : (t - a.t) / span;
+      const e = (EASES[b.ease] || easeInOut)(p);
+      const out = {};
+      for (const f of FIELDS) out[f] = a[f] + (b[f] - a[f]) * e;
+      out.op = clamp01(out.op);
+      return out;
+    }
+    return last;
+  }
+
+  /* ---------- 光尘 ---------- */
+  const SPARK_N = 26;
+  const sparks = [];
+  for (let i = 0; i < SPARK_N; i++) {
+    const s = document.createElement("i");
+    s.className = "spark";
+    const size = 3 + rand(i + 501) * 8;
+    s.style.width = size.toFixed(1) + "px";
+    s.style.height = size.toFixed(1) + "px";
+    s.style.left = "50%";
+    s.style.top = "50%";
+    sparksBox.appendChild(s);
+    sparks.push({
+      el: s,
+      angle: rand(i + 601) * Math.PI * 2,
+      start: 1800 + rand(i + 701) * 560,
+      life: 620 + rand(i + 801) * 700,
+      radius: 120 + rand(i + 901) * 130,
+      grow: 130 + rand(i + 1001) * 190,
+      spin: (rand(i + 1101) - 0.5) * 1.4
+    });
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(t) {
+    const clampT = Math.max(0, Math.min(DUR, t));
+
+    for (let i = 0; i < N; i++) {
+      const s = sample(tracks[i], clampT);
+      let y = s.y;
+      let sc = s.sc;
+      let rot = s.rot;
+
+      if (i === HERO && clampT > 2340) {
+        // 抽出后的轻微呼吸浮动
+        const f = (clampT - 2340) / 1000;
+        y += Math.sin(f * Math.PI * 2.1) * 3.4;
+        sc += Math.sin(f * Math.PI * 2.1 + 0.7) * 0.004;
+      } else if (i !== HERO) {
+        // 展牌后整副牌极轻微地呼吸，避免画面死住
+        const swayIn = clamp01((clampT - 1360) / 180);
+        const swayOut = 1 - clamp01((clampT - 1730) / 130);
+        const w = swayIn * swayOut;
+        if (w > 0) {
+          rot += Math.sin((clampT - 1360) / 310 + i * 0.55) * 0.5 * w;
+          y += Math.sin((clampT - 1360) / 240 + i * 0.8) * 1.6 * w;
+        }
+      }
+
+      const el = cards[i];
+      el.style.transform =
+        `translate3d(${s.x.toFixed(2)}px, ${y.toFixed(2)}px, ${s.z.toFixed(2)}px) ` +
+        `rotateZ(${rot.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+      el.style.opacity = s.op.toFixed(3);
+      el.style.zIndex = i === HERO ? "4000" : String(1000 + Math.round(s.z * 10));
+    }
+
+    // 光晕
+    const glowIn = clamp01((clampT - 1770) / 400);
+    const glowPulse = 0.9 + 0.1 * Math.sin((clampT - 2150) / 260);
+    const floatHero = clampT > 2340 ? Math.sin(((clampT - 2340) / 1000) * Math.PI * 2.1) * 3.4 : 0;
+    aura.style.opacity = (glowIn * 0.92 * glowPulse).toFixed(3);
+    aura.style.transform =
+      `translate(-50%, -50%) translateY(${(-134 + floatHero).toFixed(2)}px) ` +
+      `scale(${(0.72 + 0.3 * glowIn + 0.02 * Math.sin((clampT - 2150) / 300)).toFixed(4)})`;
+
+    // 桌面阴影
+    shadow.style.opacity = (1 - 0.42 * glowIn).toFixed(3);
+
+    // 光尘
+    for (const sp of sparks) {
+      const p = clamp01((clampT - sp.start) / sp.life);
+      if (p <= 0 || p >= 1) {
+        sp.el.style.opacity = "0";
+        continue;
+      }
+      const a = sp.angle + sp.spin * p;
+      const r = sp.radius + sp.grow * easeOut(p);
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r * 0.92 - 134;
+      const alpha = Math.sin(Math.PI * p) * 0.85;
+      const sc = 0.5 + 0.7 * Math.sin(Math.PI * p);
+      sp.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      sp.el.style.opacity = alpha.toFixed(3);
+    }
+  }
+
+  /* ---------- 播放 ---------- */
+  let rafId = 0;
+  function play() {
+    cancelAnimationFrame(rafId);
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(DUR, now - t0);
+      render(t);
+      if (t < DUR) rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* ---------- 自适应缩放 ---------- */
+  function fit() {
+    const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1080);
+    stage.style.transform = `scale(${s})`;
+  }
+  fit();
+  window.addEventListener("resize", fit);
+
+  /* ---------- 交互 ---------- */
+  document.getElementById("replay").addEventListener("click", (e) => {
+    e.stopPropagation();
+    play();
+  });
+  stage.addEventListener("click", play);
+  window.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      play();
+    }
+  });
+
+  const imgs = Array.from(deck.querySelectorAll("img"));
+  const ready = Promise.all(
+    imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => {
+      im.addEventListener("load", res, { once: true });
+      im.addEventListener("error", res, { once: true });
+    })))
+  ).then(() => true);
+
+  /* 导出给录制脚本用 */
+  window.__frame = (t) => { render(t); return true; };
+  window.__cardRects = () => cards.map((el, i) => {
+    const r = el.getBoundingClientRect();
+    return {
+      i,
+      x: +r.x.toFixed(1),
+      y: +r.y.toFixed(1),
+      w: +r.width.toFixed(1),
+      h: +r.height.toFixed(1),
+      op: +el.style.opacity,
+      z: el.style.zIndex
+    };
+  });
+  window.__ready = ready;
+
+  if (CAPTURE) {
+    render(START_T);
+  } else {
+    // 等牌背图片解码后再开场，避免第一帧空白
+    ready.then(() => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        render(DUR);
+        return;
+      }
+      render(0);
+      requestAnimationFrame(() => play());
+    });
+  }
+})();
+</script>
+</body>
+</html>

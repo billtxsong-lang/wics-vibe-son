@@ -1,557 +1,520 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>塔罗洗牌抽卡 · 3s</title>
-<style>
-  :root {
-    --cw: 200px;
-    --ch: 333px;
-    --gold: #e0c07a;
-    --gold-dim: #9c7d3c;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    height: 100%;
-    overflow: hidden;
-    background: #04050a;
-  }
-  body {
-    display: grid;
-    place-items: center;
-    font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: var(--gold);
-    -webkit-font-smoothing: antialiased;
-  }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Tarot | Song Tianxiang</title>
+  <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
+  <meta name="theme-color" content="#0b0d1a">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css">
+  <style>
+    :root {
+      --bg: #080a14;
+      --panel: rgba(17, 20, 39, .78);
+      --line: rgba(225, 195, 116, .22);
+      --gold: #e1c374;
+      --gold-soft: rgba(225, 195, 116, .12);
+      --ink: #f3efe5;
+      --muted: #9b9aab;
+      --danger: #ffb4a8;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
 
-  #stage {
-    width: 1080px;
-    height: 1080px;
-    position: relative;
-    transform-origin: center center;
-    flex: none;
-  }
+    * { box-sizing: border-box; }
 
-  #scene {
-    position: absolute;
-    inset: 0;
-    perspective: 1400px;
-    perspective-origin: 50% 46%;
-    overflow: hidden;
-    background:
-      radial-gradient(120% 85% at 50% 40%, #0b1024 0%, #070a17 45%, #04050c 75%, #020308 100%);
-  }
+    html { color-scheme: dark; scroll-behavior: smooth; }
 
-  /* 桌面暖光 */
-  #scene::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 47%;
-    width: 1000px;
-    height: 820px;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(closest-side, rgba(96, 122, 210, 0.11), rgba(52, 68, 132, 0.05) 52%, transparent 78%);
-    pointer-events: none;
-  }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 15% -10%, rgba(89, 73, 154, .38), transparent 45%),
+        radial-gradient(ellipse at 88% 8%, rgba(28, 83, 105, .3), transparent 40%),
+        linear-gradient(180deg, #090b17 0%, #080a14 55%, #060712 100%);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
 
-  /* 暗角 */
-  #scene::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(120% 95% at 50% 46%, transparent 40%, rgba(0, 0, 0, 0.42) 78%, rgba(0, 0, 0, 0.72) 100%);
-    pointer-events: none;
-    z-index: 60;
-  }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .45;
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(255,255,255,.55) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 72% 16%, rgba(255,255,255,.35) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 44% 74%, rgba(255,255,255,.45) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 91% 66%, rgba(255,255,255,.3) 0 1px, transparent 1.5px);
+      background-size: 220px 220px, 310px 310px, 260px 260px, 350px 350px;
+      mix-blend-mode: screen;
+    }
 
-  .star {
-    position: absolute;
-    border-radius: 50%;
-    background: #dfe6ff;
-    box-shadow: 0 0 4px rgba(207, 220, 255, 0.75);
-    pointer-events: none;
-    z-index: 1;
-  }
+    .shell {
+      position: relative;
+      width: min(1080px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 64px 0 56px;
+    }
 
-  /* 桌面投影 */
-  .shadow {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 520px;
-    height: 170px;
-    transform: translate(-50%, 150px);
-    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.28) 55%, transparent 78%);
-    filter: blur(14px);
-    z-index: 2;
-    pointer-events: none;
-  }
+    header { max-width: 760px; margin-bottom: 38px; }
 
-  .aura {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 620px;
-    height: 760px;
-    margin: 0;
-    border-radius: 50%;
-    background:
-      radial-gradient(closest-side, rgba(232, 202, 132, 0.30), rgba(224, 186, 106, 0.13) 46%, rgba(84, 116, 214, 0.10) 66%, transparent 80%);
-    filter: blur(26px);
-    opacity: 0;
-    z-index: 2;
-    pointer-events: none;
-  }
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
 
-  .aura::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: 1px solid rgba(226, 196, 130, 0.28);
-    transform: scale(0.62);
-    box-shadow: 0 0 60px rgba(226, 196, 130, 0.22) inset;
-  }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin-top: 0; }
 
-  #deck {
-    position: absolute;
-    inset: 0;
-    transform-style: preserve-3d;
-    z-index: 10;
-  }
+    h1 {
+      margin-bottom: 14px;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: .98;
+      letter-spacing: -.035em;
+    }
 
-  .card {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: var(--cw);
-    height: var(--ch);
-    margin-left: calc(var(--cw) / -2);
-    margin-top: calc(var(--ch) / -2);
-    border-radius: 12px;
-    overflow: hidden;
-    background: #0a0d1c;
-    transform-origin: 50% 140%;
-    box-shadow:
-      0 22px 44px rgba(0, 0, 0, 0.55),
-      0 3px 10px rgba(0, 0, 0, 0.5),
-      0 0 0 1px rgba(226, 196, 130, 0.16),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-    will-change: transform, opacity;
-    backface-visibility: hidden;
-  }
+    .lede {
+      max-width: 640px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
 
-  .card img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-drag: none;
-    filter: brightness(1.12) saturate(1.06);
-  }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(20, 23, 45, .84), rgba(12, 14, 28, .8));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255,255,255,.035);
+      backdrop-filter: blur(16px);
+    }
 
-  /* 牌面高光 */
-  .card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background:
-      linear-gradient(148deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 26%, transparent 46%, transparent 74%, rgba(0, 0, 0, 0.22) 100%);
-    pointer-events: none;
-  }
+    .draw-panel { padding: 24px; }
 
-  #sparks {
-    position: absolute;
-    inset: 0;
-    z-index: 5000;
-    pointer-events: none;
-    overflow: hidden;
-  }
+    label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
 
-  .spark {
-    position: absolute;
-    border-radius: 50%;
-    background: radial-gradient(circle, #fff6da 0%, rgba(240, 208, 138, 0.9) 35%, rgba(240, 208, 138, 0) 72%);
-    opacity: 0;
-    will-change: transform, opacity;
-  }
+    .input-row { display: flex; gap: 12px; }
 
-  #hint {
-    position: absolute;
-    left: 50%;
-    bottom: 34px;
-    transform: translateX(-50%);
-    z-index: 6000;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 9px 16px 9px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(224, 192, 122, 0.26);
-    background: rgba(8, 10, 20, 0.55);
-    backdrop-filter: blur(6px);
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    color: rgba(224, 192, 122, 0.82);
-    opacity: 0.9;
-    transition: opacity 0.25s ease;
-    user-select: none;
-  }
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 15px 17px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      outline: none;
+      color: var(--ink);
+      background: rgba(3, 5, 13, .58);
+      font: inherit;
+      transition: border-color .2s, box-shadow .2s;
+    }
 
-  #hint button {
-    appearance: none;
-    border: 1px solid rgba(224, 192, 122, 0.35);
-    background: rgba(224, 192, 122, 0.08);
-    color: var(--gold);
-    font: inherit;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    padding: 5px 12px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s ease;
-  }
+    input:focus {
+      border-color: rgba(225, 195, 116, .62);
+      box-shadow: 0 0 0 3px rgba(225, 195, 116, .1);
+    }
 
-  #hint button:hover { background: rgba(224, 192, 122, 0.18); }
+    input::placeholder { color: #77788a; }
 
-  body.capture #hint { display: none; }
-</style>
+    button {
+      flex: 0 0 auto;
+      padding: 15px 25px;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      color: #15130b;
+      background: var(--gold);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, filter .2s, opacity .2s;
+    }
+
+    button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    button:disabled { cursor: wait; opacity: .55; transform: none; }
+
+    .hint {
+      margin: 12px 0 0;
+      color: #7f8090;
+      font-size: 13px;
+    }
+
+    .status {
+      min-height: 26px;
+      margin: 20px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status.error { color: var(--danger); }
+
+    .result { margin-top: 30px; }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #171a2c;
+      object-fit: cover;
+    }
+
+    .account strong { display: block; font-size: 15px; }
+    .account span { color: var(--muted); font-size: 13px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .reading-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: 0 20px 44px rgba(0,0,0,.28);
+    }
+
+    .face {
+      position: relative;
+      aspect-ratio: 3 / 5;
+      overflow: hidden;
+      background: #111327;
+    }
+
+    .face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform-origin: center;
+    }
+
+    .reading-card.reversed .face img { transform: rotate(180deg); }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 9px;
+      border: 1px solid rgba(225,195,116,.45);
+      border-radius: 999px;
+      color: var(--gold);
+      background: rgba(7, 8, 17, .76);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+
+    .card-copy { padding: 18px 18px 20px; }
+
+    .slot {
+      margin: 0 0 5px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .card-copy h3 {
+      margin-bottom: 3px;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .keyword {
+      margin: 0 0 14px;
+      color: #7f8090;
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    .roast {
+      margin: 0;
+      color: #d4d0c5;
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .summary {
+      margin-top: 20px;
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(225,195,116,.08), rgba(17,20,39,.64));
+    }
+
+    .summary h2 {
+      margin-bottom: 8px;
+      color: var(--gold);
+      font-size: 26px;
+    }
+
+    .summary p {
+      margin: 0;
+      color: #ded9cc;
+      font-family: var(--serif);
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    footer {
+      margin-top: 42px;
+      color: #6f7081;
+      font-size: 12px;
+    }
+
+    footer a { color: #9d9aae; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 640px); padding-top: 40px; }
+      .draw-panel { padding: 18px; }
+      .input-row { flex-direction: column; }
+      button { width: 100%; }
+      .cards { grid-template-columns: 1fr; }
+      .reading-card { display: grid; grid-template-columns: 130px 1fr; }
+      .face { aspect-ratio: 3 / 5; }
+      .card-copy { padding: 16px; }
+      .roast { font-size: 14px; }
+    }
+
+    @media (max-width: 420px) {
+      .reading-card { grid-template-columns: 104px 1fr; }
+      h1 { font-size: 40px; }
+    }
+  </style>
 </head>
 <body>
-  <div id="stage">
-    <div id="scene">
-      <div id="stars"></div>
-      <div class="shadow" id="shadow"></div>
-      <div class="aura" id="aura"></div>
-      <div id="deck"></div>
-      <div id="sparks"></div>
-    </div>
-    <div id="hint">
-      <button id="replay" type="button">重播</button>
-      <span>3.0s · 洗牌 → 展牌 → 抽牌</span>
-    </div>
+  <div class="shell">
+    <header>
+      <p class="eyebrow">WICS VIBE SON · GITHUB TAROT</p>
+      <h1>Let your commits tell the future.</h1>
+      <p class="lede">
+        Three cards, one real GitHub history. The deck reads your public repos,
+        commits, and late-night pushes — then says what it sees.
+      </p>
+    </header>
+
+    <main>
+      <section class="panel draw-panel" aria-labelledby="draw-label">
+        <form id="reading-form">
+          <label id="draw-label" for="github-id">GitHub username or profile URL</label>
+          <div class="input-row">
+            <input id="github-id" name="github_id" type="text" autocomplete="off"
+                   spellcheck="false" placeholder="octocat or github.com/octocat"
+                   value="billtxsong-lang" required>
+            <button id="draw-button" type="submit">Draw the cards</button>
+          </div>
+          <p class="hint">Public data only. No login, no OAuth, no repo access.</p>
+        </form>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="result" class="result" hidden>
+        <div class="account">
+          <img id="avatar" class="avatar" alt="" width="46" height="46">
+          <div>
+            <strong id="account-name"></strong>
+            <span id="account-meta"></span>
+          </div>
+        </div>
+
+        <div id="cards" class="cards"></div>
+
+        <article class="summary">
+          <h2>The verdict</h2>
+          <p id="summary"></p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      Built by Song Tianxiang · <a href="/" rel="home">songtianxiang.com</a>
+    </footer>
   </div>
 
-<script>
-(() => {
-  "use strict";
+  <script src="tarot-loading/tarot-loading.js"></script>
+  <script>
+    (() => {
+      "use strict";
 
-  const params = new URLSearchParams(location.search);
-  const CAPTURE = params.has("t");
-  const START_T = Math.max(0, Math.min(3000, Number(params.get("t") || 0)));
-  const DUR = 3000;
-  const N = 15;
-  const HERO = 7;
+      const form = document.getElementById("reading-form");
+      const input = document.getElementById("github-id");
+      const button = document.getElementById("draw-button");
+      const status = document.getElementById("status");
+      const result = document.getElementById("result");
+      const cardsEl = document.getElementById("cards");
+      const summaryEl = document.getElementById("summary");
+      const avatarEl = document.getElementById("avatar");
+      const accountName = document.getElementById("account-name");
+      const accountMeta = document.getElementById("account-meta");
+      const SLOT_LABEL = { past: "Past", present: "Present", future: "Future" };
 
-  if (CAPTURE) document.body.classList.add("capture");
+      let deckPromise = null;
+      let busy = false;
 
-  /* ---------- 确定性随机 ---------- */
-  const frac = (v) => v - Math.floor(v);
-  const rand = (n) => frac(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
+      function getDeck() {
+        if (!deckPromise) {
+          deckPromise = fetch("assets/tarot_deck.json", { cache: "no-store" })
+            .then((response) => {
+              if (!response.ok) throw new Error("Could not load the tarot deck.");
+              return response.json();
+            });
+        }
+        return deckPromise;
+      }
 
-  /* ---------- 缓动 ---------- */
-  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
-  const easeOutBack = (p) => {
-    const c1 = 1.3, c3 = c1 + 1;
-    return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
-  };
-  const EASES = { io: easeInOut, out: easeOut, back: easeOutBack, linear: (p) => p };
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+      }
 
-  /* ---------- 元素 ---------- */
-  const stage = document.getElementById("stage");
-  const deck = document.getElementById("deck");
-  const aura = document.getElementById("aura");
-  const sparksBox = document.getElementById("sparks");
-  const shadow = document.getElementById("shadow");
+      function setBusy(value) {
+        busy = value;
+        button.disabled = value;
+        input.disabled = value;
+        button.textContent = value ? "Reading…" : "Draw the cards";
+      }
 
-  /* 星空 */
-  const starsBox = document.getElementById("stars");
-  const STAR_N = 74;
-  for (let i = 0; i < STAR_N; i++) {
-    const s = document.createElement("i");
-    s.className = "star";
-    const x = rand(i + 1) * 1080;
-    const y = rand(i + 101) * 1080;
-    const r = 0.7 + rand(i + 201) * 1.5;
-    s.style.cssText =
-      `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${r.toFixed(2)}px;height:${r.toFixed(2)}px;` +
-      `opacity:${(0.14 + rand(i + 301) * 0.5).toFixed(2)}`;
-    starsBox.appendChild(s);
-  }
+      function cardFace(id) {
+        return `assets/cards/${String(id).padStart(2, "0")}.webp`;
+      }
 
-  /* 牌 */
-  const cards = [];
-  for (let i = 0; i < N; i++) {
-    const el = document.createElement("div");
-    el.className = "card";
-    const img = document.createElement("img");
-    img.src = "card-back.svg";
-    img.alt = "";
-    img.decoding = "sync";
-    el.appendChild(img);
-    deck.appendChild(el);
-    cards.push(el);
-  }
+      function renderAccount(user) {
+        accountName.textContent = user.id;
+        accountMeta.textContent = `${Number(user.joined_years).toFixed(1)} years on GitHub`;
+        avatarEl.src = user.avatar;
+        avatarEl.alt = `${user.id}'s GitHub avatar`;
+        avatarEl.onerror = () => { avatarEl.hidden = true; };
+        avatarEl.hidden = false;
+      }
 
-  /* ---------- 时间轴 ---------- */
-  const seqOf = (i) => (i < 8 ? i * 2 : (i - 8) * 2 + 1);
-  const thetaOf = (i) => -36 + (72 * i) / (N - 1);
-  const baseJitter = (i) => (rand(i + 7) - 0.5) * 1.2;
+      async function renderReading(data, deck) {
+        cardsEl.replaceChildren();
+        renderAccount(data.user);
 
-  function buildTrack(i) {
-    const jit = baseJitter(i);
-    const seq = seqOf(i);
-    const half = i < 8;
-    const theta = thetaOf(i);
-    const intro = { x: 0, y: 15, rot: jit, z: i * 0.5, sc: 0.98, op: 0.3 };
-    const stack = { x: 0, y: 0, rot: jit, z: i * 0.5, sc: 1, op: 1 };
-    const split = {
-      x: half ? -132 : 132,
-      y: half ? -16 + (i - 3.5) * 2.8 : -16 + (i - 11) * 2.8,
-      rot: jit + (half ? -3.6 : 3.6),
-      z: i * 0.5,
-      sc: 1,
-      op: 1
-    };
-    const merged = { x: 0, y: 0, rot: jit, z: i * 0.5, sc: 1, op: 1 };
-    const fanned = { x: 0, y: 0, rot: theta + jit * 0.25, z: i * 0.5, sc: 1, op: 1 };
+        data.cards.forEach((card) => {
+          const meta = deck[String(card.card_id)] || {};
+          const article = document.createElement("article");
+          article.className = "reading-card" + (card.is_upright ? "" : " reversed");
 
-    const kf = [];
-    const add = (t, p, ease) => kf.push({ t, ...p, ease: ease || "io" });
+          const face = document.createElement("div");
+          face.className = "face";
+          const img = document.createElement("img");
+          img.src = cardFace(card.card_id);
+          img.alt = `${meta.name_en || "Tarot card"} ${card.is_upright ? "upright" : "reversed"}`;
+          img.loading = "lazy";
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = card.is_upright ? "Upright" : "Reversed";
+          face.append(img, badge);
 
-    // 开场：牌堆轻轻落定
-    add(0, intro);
-    add(200, stack, "out");
-    add(280, stack);
+          const copy = document.createElement("div");
+          copy.className = "card-copy";
+          const slot = document.createElement("p");
+          slot.className = "slot";
+          slot.textContent = SLOT_LABEL[card.slot] || card.slot;
+          const title = document.createElement("h3");
+          title.textContent = meta.name_en || `Card ${card.card_id}`;
+          const keyword = document.createElement("p");
+          keyword.className = "keyword";
+          const orientation = card.is_upright ? "upright" : "reversed";
+          keyword.textContent = meta[orientation]?.keyword || orientation;
+          const roast = document.createElement("p");
+          roast.className = "roast";
+          roast.textContent = card.roast;
+          copy.append(slot, title, keyword, roast);
 
-    // 切牌：两半分开
-    add(460 + seq * 3, split, "io");
-    add(520, split);
+          article.append(face, copy);
+          cardsEl.append(article);
+        });
 
-    // 弹洗：交错落回牌堆
-    const m0 = 600 + seq * 10;
-    add(m0, {
-      x: split.x * 0.4,
-      y: split.y - 52,
-      rot: split.rot * 1.25,
-      z: i * 0.5,
-      sc: 0.98,
-      op: 1
-    }, "io");
-    add(m0 + 130, merged, "out");
-    add(900, merged);
+        summaryEl.textContent = data.summary;
+        result.hidden = false;
+      }
 
-    // 展牌成扇形
-    add(1200 + seq * 8, fanned, "out");
-    add(1720, fanned);
+      async function drawReading(event) {
+        event.preventDefault();
+        if (busy) return;
 
-    if (i === HERO) {
-      // 抽出的牌：抬起、放大、悬浮
-      add(1740, { x: 0, y: -10, rot: theta - 1.4, z: 40, sc: 1.02, op: 1 }, "io");
-      add(2010, { x: 0, y: -154, rot: -1.8, z: 180, sc: 1.15, op: 1 }, "out");
-      add(2340, { x: 0, y: -134, rot: -1.2, z: 180, sc: 1.14, op: 1 });
-      add(3000, { x: 0, y: -128, rot: -1.2, z: 180, sc: 1.14, op: 1 });
-    } else {
-      // 其余的牌收拢、压暗
-      add(1740, fanned);
-      add(2130, { x: 0, y: 62, rot: 0, z: i * 0.4, sc: 0.93, op: 0.4 });
-      add(2400, { x: 0, y: 74, rot: 0, z: i * 0.4, sc: 0.9, op: 0.28 });
-      add(3000, { x: 0, y: 78, rot: 0, z: i * 0.4, sc: 0.9, op: 0.24 });
-    }
+        const githubId = input.value.trim();
+        if (!githubId) {
+          setStatus("Enter a GitHub username or profile URL.", true);
+          input.focus();
+          return;
+        }
 
-    kf.sort((a, b) => a.t - b.t);
-    return kf;
-  }
+        setBusy(true);
+        setStatus("Consulting the deck…");
+        result.hidden = true;
+        TarotLoader.show({ text: "Shuffling your GitHub history" });
 
-  const tracks = cards.map((_, i) => buildTrack(i));
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 30000);
 
-  const FIELDS = ["x", "y", "rot", "z", "sc", "op"];
+        try {
+          const response = await fetch("api/tarot.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              github_id: githubId,
+              tz_offset: -new Date().getTimezoneOffset()
+            }),
+            signal: controller.signal
+          });
 
-  function sample(track, t) {
-    if (t <= track[0].t) return track[0];
-    const last = track[track.length - 1];
-    if (t >= last.t) return last;
-    for (let k = 1; k < track.length; k++) {
-      const b = track[k];
-      if (t > b.t) continue;
-      const a = track[k - 1];
-      const span = b.t - a.t;
-      const p = span <= 0 ? 1 : (t - a.t) / span;
-      const e = (EASES[b.ease] || easeInOut)(p);
-      const out = {};
-      for (const f of FIELDS) out[f] = a[f] + (b[f] - a[f]) * e;
-      out.op = clamp01(out.op);
-      return out;
-    }
-    return last;
-  }
+          const data = await response.json().catch(() => ({ error: "Invalid JSON from the server." }));
+          if (!response.ok || data.error) {
+            throw new Error(data.error || `The reading failed (HTTP ${response.status}).`);
+          }
 
-  /* ---------- 光尘 ---------- */
-  const SPARK_N = 26;
-  const sparks = [];
-  for (let i = 0; i < SPARK_N; i++) {
-    const s = document.createElement("i");
-    s.className = "spark";
-    const size = 3 + rand(i + 501) * 8;
-    s.style.width = size.toFixed(1) + "px";
-    s.style.height = size.toFixed(1) + "px";
-    s.style.left = "50%";
-    s.style.top = "50%";
-    sparksBox.appendChild(s);
-    sparks.push({
-      el: s,
-      angle: rand(i + 601) * Math.PI * 2,
-      start: 1800 + rand(i + 701) * 560,
-      life: 620 + rand(i + 801) * 700,
-      radius: 120 + rand(i + 901) * 130,
-      grow: 130 + rand(i + 1001) * 190,
-      spin: (rand(i + 1101) - 0.5) * 1.4
-    });
-  }
-
-  /* ---------- 渲染 ---------- */
-  function render(t) {
-    const clampT = Math.max(0, Math.min(DUR, t));
-
-    for (let i = 0; i < N; i++) {
-      const s = sample(tracks[i], clampT);
-      let y = s.y;
-      let sc = s.sc;
-      let rot = s.rot;
-
-      if (i === HERO && clampT > 2340) {
-        // 抽出后的轻微呼吸浮动
-        const f = (clampT - 2340) / 1000;
-        y += Math.sin(f * Math.PI * 2.1) * 3.4;
-        sc += Math.sin(f * Math.PI * 2.1 + 0.7) * 0.004;
-      } else if (i !== HERO) {
-        // 展牌后整副牌极轻微地呼吸，避免画面死住
-        const swayIn = clamp01((clampT - 1360) / 180);
-        const swayOut = 1 - clamp01((clampT - 1730) / 130);
-        const w = swayIn * swayOut;
-        if (w > 0) {
-          rot += Math.sin((clampT - 1360) / 310 + i * 0.55) * 0.5 * w;
-          y += Math.sin((clampT - 1360) / 240 + i * 0.8) * 1.6 * w;
+          const deck = await getDeck();
+          // Build the reading behind the animation, let the user turn the cards over,
+          // then fade the animation out on "Read your cards" and bring the reading into view.
+          await renderReading(data, deck);
+          await TarotLoader.reveal(data, { continueLabel: "Read your cards" });
+          await TarotLoader.hide();
+          setStatus("The cards are face up. Fate has notes.");
+          result.setAttribute("tabindex", "-1");
+          result.scrollIntoView({ behavior: "smooth", block: "start" });
+          result.focus({ preventScroll: true });
+        } catch (error) {
+          await TarotLoader.hide();
+          const message = error.name === "AbortError"
+            ? "The reading took too long. Try again."
+            : (error.message || "Something went wrong.");
+          setStatus(message, true);
+        } finally {
+          clearTimeout(timeout);
+          setBusy(false);
         }
       }
 
-      const el = cards[i];
-      el.style.transform =
-        `translate3d(${s.x.toFixed(2)}px, ${y.toFixed(2)}px, ${s.z.toFixed(2)}px) ` +
-        `rotateZ(${rot.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
-      el.style.opacity = s.op.toFixed(3);
-      el.style.zIndex = i === HERO ? "4000" : String(1000 + Math.round(s.z * 10));
-    }
-
-    // 光晕
-    const glowIn = clamp01((clampT - 1770) / 400);
-    const glowPulse = 0.9 + 0.1 * Math.sin((clampT - 2150) / 260);
-    const floatHero = clampT > 2340 ? Math.sin(((clampT - 2340) / 1000) * Math.PI * 2.1) * 3.4 : 0;
-    aura.style.opacity = (glowIn * 0.92 * glowPulse).toFixed(3);
-    aura.style.transform =
-      `translate(-50%, -50%) translateY(${(-134 + floatHero).toFixed(2)}px) ` +
-      `scale(${(0.72 + 0.3 * glowIn + 0.02 * Math.sin((clampT - 2150) / 300)).toFixed(4)})`;
-
-    // 桌面阴影
-    shadow.style.opacity = (1 - 0.42 * glowIn).toFixed(3);
-
-    // 光尘
-    for (const sp of sparks) {
-      const p = clamp01((clampT - sp.start) / sp.life);
-      if (p <= 0 || p >= 1) {
-        sp.el.style.opacity = "0";
-        continue;
-      }
-      const a = sp.angle + sp.spin * p;
-      const r = sp.radius + sp.grow * easeOut(p);
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r * 0.92 - 134;
-      const alpha = Math.sin(Math.PI * p) * 0.85;
-      const sc = 0.5 + 0.7 * Math.sin(Math.PI * p);
-      sp.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-      sp.el.style.opacity = alpha.toFixed(3);
-    }
-  }
-
-  /* ---------- 播放 ---------- */
-  let rafId = 0;
-  function play() {
-    cancelAnimationFrame(rafId);
-    const t0 = performance.now();
-    const step = (now) => {
-      const t = Math.min(DUR, now - t0);
-      render(t);
-      if (t < DUR) rafId = requestAnimationFrame(step);
-    };
-    rafId = requestAnimationFrame(step);
-  }
-
-  /* ---------- 自适应缩放 ---------- */
-  function fit() {
-    const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1080);
-    stage.style.transform = `scale(${s})`;
-  }
-  fit();
-  window.addEventListener("resize", fit);
-
-  /* ---------- 交互 ---------- */
-  document.getElementById("replay").addEventListener("click", (e) => {
-    e.stopPropagation();
-    play();
-  });
-  stage.addEventListener("click", play);
-  window.addEventListener("keydown", (e) => {
-    if (e.key === " " || e.key === "r" || e.key === "R") {
-      e.preventDefault();
-      play();
-    }
-  });
-
-  const imgs = Array.from(deck.querySelectorAll("img"));
-  const ready = Promise.all(
-    imgs.map((im) => (im.complete ? Promise.resolve() : new Promise((res) => {
-      im.addEventListener("load", res, { once: true });
-      im.addEventListener("error", res, { once: true });
-    })))
-  ).then(() => true);
-
-  /* 导出给录制脚本用 */
-  window.__frame = (t) => { render(t); return true; };
-  window.__cardRects = () => cards.map((el, i) => {
-    const r = el.getBoundingClientRect();
-    return {
-      i,
-      x: +r.x.toFixed(1),
-      y: +r.y.toFixed(1),
-      w: +r.width.toFixed(1),
-      h: +r.height.toFixed(1),
-      op: +el.style.opacity,
-      z: el.style.zIndex
-    };
-  });
-  window.__ready = ready;
-
-  if (CAPTURE) {
-    render(START_T);
-  } else {
-    // 等牌背图片解码后再开场，避免第一帧空白
-    ready.then(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        render(DUR);
-        return;
-      }
-      render(0);
-      requestAnimationFrame(() => play());
-    });
-  }
-})();
-</script>
+      form.addEventListener("submit", drawReading);
+    })();
+  </script>
 </body>
 </html>

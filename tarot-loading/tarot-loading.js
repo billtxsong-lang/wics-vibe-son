@@ -346,6 +346,7 @@
       this.target = null;
       this.tapToFlip = opts.tapToFlip !== false; // default: the user turns the cards over
       this.moodsOff = opts.moods === false;      // default: each card changes the atmosphere
+      this.continueLabel = opts.continueLabel || ""; // optional button after the last card
       this.onFlip = opts.onFlip || null;
       this.build(opts.text || "Drawing your card");
       this.loop();
@@ -600,6 +601,22 @@
       this.root.classList.add("is-revealed");
       this.root.setAttribute("aria-label", "Your cards: " + targets.map((t) =>
         (t.slot ? t.slot + ": " : "") + MAJOR[t.id][1] + (t.upright ? "" : " (reversed)")).join(", "));
+      if (this.continueLabel) await this.waitForContinue(this.continueLabel);
+    }
+
+    // Button under the revealed cards; resolves when the user is ready to move on.
+    waitForContinue(label) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tarot-loader__continue";
+      btn.textContent = label;
+      this.root.appendChild(btn);
+      requestAnimationFrame(() => btn.classList.add("is-visible"));
+      setTimeout(() => btn.focus({ preventScroll: true }), 400);
+      return new Promise((resolve) => btn.addEventListener("click", () => {
+        btn.disabled = true;
+        resolve();
+      }, { once: true }));
     }
 
     // Let the user turn each card over themselves (click, tap, or Enter/Space).
@@ -715,6 +732,7 @@
       const loader = current || this.show(opts);
       if ("tapToFlip" in opts) loader.tapToFlip = opts.tapToFlip !== false;
       if (opts.onFlip) loader.onFlip = opts.onFlip;
+      if (opts.continueLabel) loader.continueLabel = opts.continueLabel;
       if (data && typeof data === "object" && !Array.isArray(data) && "error" in data) {
         return loader.requestReveal({ error: data.error || "Something went wrong. Please try again." });
       }
