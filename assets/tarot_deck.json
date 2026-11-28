@@ -4,12 +4,12 @@
     "name_en": "The Fool",
     "image": "/assets/cards/00.webp",
     "upright": {
-      "keyword": "自由启程",
-      "roast": "愚者正位：你确实敢开新坑，README 只有一行也敢 Push。热情可嘉，但下一步最好先想清楚这个项目准备活过三天还是三个月。"
+      "keyword": "Free start",
+      "roast": "The Fool (upright): You will absolutely start a new repo with a one-line README and push anyway. Admirable enthusiasm — just decide whether this project needs to survive three days or three months."
     },
     "reversed": {
-      "keyword": "鲁莽空转",
-      "roast": "愚者逆位：想法比 commit 多，方向比分支乱。你不是在探索，你只是不好意思承认自己又半途而废。先挑一个坑填完再上路。"
+      "keyword": "Reckless drift",
+      "roast": "The Fool (reversed): More ideas than commits, more directions than branches. You are not exploring; you are avoiding the admission that you quit again. Finish one hole before you open the next."
     }
   },
   "1": {
@@ -17,12 +17,12 @@
     "name_en": "The Magician",
     "image": "/assets/cards/01.webp",
     "upright": {
-      "keyword": "创造掌控",
-      "roast": "魔术师正位：语言会几种，工具换得勤，确实有点把想法变成代码的本事。别只顾炫技，把最亮的那个仓库做成作品，而不是演示文稿。"
+      "keyword": "Creation",
+      "roast": "The Magician (upright): You know a few languages, rotate tools constantly, and can genuinely turn an idea into code. Stop showing off the stack and turn your brightest repo into a product, not a slide deck."
     },
     "reversed": {
-      "keyword": "炫技失焦",
-      "roast": "魔术师逆位：工具链装了一堆，真正跑通的没几个。你缺的不是新框架，是把已有代码收尾的耐心。"
+      "keyword": "Smoke and mirrors",
+      "roast": "The Magician (reversed): The toolchain is fully installed; the things that actually run are not. What you lack is not another framework, but the patience to finish the code you already have."
     }
   },
   "2": {
@@ -30,12 +30,12 @@
     "name_en": "The High Priestess",
     "image": "/assets/cards/02.webp",
     "upright": {
-      "keyword": "直觉静观",
-      "roast": "女祭司正位：你习惯安静写码，不爱解释，仓库里藏着真东西。但神秘不等于沉默，至少给项目补个 README，别让价值靠猜。"
+      "keyword": "Inner voice",
+      "roast": "The High Priestess (upright): You write quietly, explain little, and keep the good stuff buried in the repo. Mystery is fine, but add a README; value should not require mind-reading."
     },
     "reversed": {
-      "keyword": "封闭迟疑",
-      "roast": "女祭司逆位：沉默太久，连提交记录都开始像谜语。不是所有问题都能靠熬夜和直觉解决，开口问一句比闭门造车省三天。"
+      "keyword": "Withdrawn doubt",
+      "roast": "The High Priestess (reversed): You have gone quiet so long that your commit history reads like a riddle. Not every problem yields to late nights and intuition. Asking one question can save three days."
     }
   },
   "3": {
@@ -43,12 +43,12 @@
     "name_en": "The Empress",
     "image": "/assets/cards/03.webp",
     "upright": {
-      "keyword": "滋养丰盛",
-      "roast": "皇后正位：你的项目有滋养感，文档、示例、Star 都在慢慢长。继续保持这种耐心，别为了追热点把正在开花的东西拔了。"
+      "keyword": "Nurture",
+      "roast": "The Empress (upright): Your projects feel tended: docs, examples, and stars are growing at their own pace. Keep that patience, and do not uproot something that is blooming just to chase a trend."
     },
     "reversed": {
-      "keyword": "疏于照料",
-      "roast": "皇后逆位：仓库开得多，照顾得少，像一片没人浇水的花园。与其再播种，不如先救活手边那几盆。"
+      "keyword": "Neglected growth",
+      "roast": "The Empress (reversed): Many repos, little care — a garden nobody waters. Before planting another seed, rescue the pots already on the windowsill."
     }
   },
   "4": {
@@ -56,12 +56,12 @@
     "name_en": "The Emperor",
     "image": "/assets/cards/04.webp",
     "upright": {
-      "keyword": "秩序掌控",
-      "roast": "皇帝正位：结构清楚，边界明确，你的仓库秩序感很强。但别把控制欲也写进代码，过度设计会让好项目变得没人敢碰。"
+      "keyword": "Order",
+      "roast": "The Emperor (upright): Clear structure, firm boundaries, strong repo discipline. Just do not write the control issues into the code; over-engineering makes good projects untouchable."
     },
     "reversed": {
-      "keyword": "僵化失控",
-      "roast": "皇帝逆位：规则定了一堆，执行全靠心情。分支策略、Issue 模板都挺像样，可惜最近一次正经提交已经很久以前。"
+      "keyword": "Rigid control",
+      "roast": "The Emperor (reversed): Plenty of rules, executed entirely by mood. The branch strategy and issue templates look official; too bad the last real commit is ancient history."
     }
   },
   "5": {
@@ -69,12 +69,12 @@
     "name_en": "The Hierophant",
     "image": "/assets/cards/05.webp",
     "upright": {
-      "keyword": "传承规范",
-      "roast": "教皇正位：你尊重工程规范，也愿意留下可复用的经验。别把惯例当圣经，有时候最好的实践是删掉那层没人需要的抽象。"
+      "keyword": "Tradition",
+      "roast": "The Hierophant (upright): You respect engineering conventions and leave reusable knowledge behind. Do not treat convention as scripture; sometimes the best practice is deleting an abstraction nobody needs."
     },
     "reversed": {
-      "keyword": "教条复制",
-      "roast": "教皇逆位：你嘴上反对教条，代码里却堆满复制来的模板。反叛不是换一套框架，而是想清楚为什么写这一行。"
+      "keyword": "Copy-paste dogma",
+      "roast": "The Hierophant (reversed): You preach against dogma while your code is stuffed with copied templates. Rebellion is not switching frameworks; it is knowing why this line exists."
     }
   },
   "6": {
@@ -82,12 +82,12 @@
     "name_en": "The Lovers",
     "image": "/assets/cards/06.webp",
     "upright": {
-      "keyword": "连接抉择",
-      "roast": "恋人正位：你在技术和表达之间找到了不错的平衡，项目也愿意和人发生连接。继续，但别为了迎合 Star 违背自己的判断。"
+      "keyword": "Connection",
+      "roast": "The Lovers (upright): You have found a decent balance between building and explaining, and your projects invite people in. Keep going, but do not betray your judgment just to chase stars."
     },
     "reversed": {
-      "keyword": "摇摆失约",
-      "roast": "恋人逆位：选择和承诺有点分裂，今天想写前端，明天想搞 AI。多线并行不是问题，问题是每条线都没走到能交付。"
+      "keyword": "Divided promises",
+      "roast": "The Lovers (reversed): Your choices and commitments are split: frontend today, AI tomorrow. Parallel tracks are fine; the problem is that none of them reaches shippable."
     }
   },
   "7": {
@@ -95,12 +95,12 @@
     "name_en": "The Chariot",
     "image": "/assets/cards/07.webp",
     "upright": {
-      "keyword": "推进胜利",
-      "roast": "战车正位：推进力很足，最近提交密度说明你确实在往前冲。注意方向，别把速度当成唯一指标，冲错路的 commit 也是成本。"
+      "keyword": "Drive",
+      "roast": "The Chariot (upright): Strong forward pressure — your recent commit density says you are moving. Watch the direction; speed is not the only metric, and commits on the wrong road still cost you."
     },
     "reversed": {
-      "keyword": "方向失守",
-      "roast": "战车逆位：油门踩得很响，车却没怎么动。你不是不努力，是同时在拉太多缰绳。砍掉两个目标，剩下那个才会跑起来。"
+      "keyword": "Lost direction",
+      "roast": "The Chariot (reversed): The engine is loud, the car is not moving. You are not lazy; you are holding too many reins. Cut two goals and the remaining one will finally run."
     }
   },
   "8": {
@@ -108,12 +108,12 @@
     "name_en": "Strength",
     "image": "/assets/cards/08.webp",
     "upright": {
-      "keyword": "韧性耐心",
-      "roast": "力量正位：你能扛住枯燥的维护期，修复类提交的比例说明耐心不是装出来的。这种韧性比一时的灵感更值钱。"
+      "keyword": "Resilience",
+      "roast": "Strength (upright): You can endure the boring maintenance phase, and your fix-commit ratio proves the patience is real. That resilience is worth more than a burst of inspiration."
     },
     "reversed": {
-      "keyword": "逃避内耗",
-      "roast": "力量逆位：遇到难啃的 bug 就想换项目，情绪比编译器还先报错。真正的强大是坐下来把日志读完，而不是再开一个分支。"
+      "keyword": "Avoidance",
+      "roast": "Strength (reversed): One hard bug and you want to switch projects; your mood throws before the compiler does. Real strength is reading the logs to the end, not opening another branch."
     }
   },
   "9": {
@@ -121,12 +121,12 @@
     "name_en": "The Hermit",
     "image": "/assets/cards/09.webp",
     "upright": {
-      "keyword": "独处洞察",
-      "roast": "隐士正位：你独立、安静，习惯一个人把事情想透。深度是优势，但别让仓库也变成孤岛，偶尔让外部反馈照进来。"
+      "keyword": "Solitude",
+      "roast": "The Hermit (upright): Independent, quiet, and willing to think things through alone. Depth is an advantage, but do not let the repo become an island; let outside feedback in occasionally."
     },
     "reversed": {
-      "keyword": "封闭失联",
-      "roast": "隐士逆位：你把自己关得太久，连近三十天都没有公开动静。闭门修炼可以，但长期失联只会让机会以为你已经退圈。"
+      "keyword": "Isolation",
+      "roast": "The Hermit (reversed): You have been closed off so long that there has been no public activity in 30 days. Retreat is useful; disappearing makes opportunity assume you retired."
     }
   },
   "10": {
@@ -134,12 +134,12 @@
     "name_en": "Wheel of Fortune",
     "image": "/assets/cards/10.webp",
     "upright": {
-      "keyword": "转机循环",
-      "roast": "命运之轮正位：你的节奏正在换挡，旧项目和新机会开始流动。别急着庆祝，轮子转上来也会转下去，稳定交付才是护城河。"
+      "keyword": "Turning point",
+      "roast": "Wheel of Fortune (upright): Your pace is shifting, and old projects and new chances are starting to move. Do not celebrate too early; the wheel goes down as well as up, and steady delivery is the moat."
     },
     "reversed": {
-      "keyword": "等待拖延",
-      "roast": "命运之轮逆位：你总在等一个更好的时机，结果时机等成了拖延。命运的轮子不会替你 commit，今天先推一次再说。"
+      "keyword": "Waiting game",
+      "roast": "Wheel of Fortune (reversed): You keep waiting for a better moment, and the moment has become procrastination. The wheel will not commit for you. Push something today."
     }
   },
   "11": {
@@ -147,12 +147,12 @@
     "name_en": "Justice",
     "image": "/assets/cards/11.webp",
     "upright": {
-      "keyword": "公正平衡",
-      "roast": "正义正位：Fork 少、维护及时、提交目的清楚，你对自己的代码账本还算诚实。继续保持，别让 Star 数模糊了质量判断。"
+      "keyword": "Fairness",
+      "roast": "Justice (upright): Low fork ratio, timely maintenance, clear intent — your code ledger is fairly honest. Keep it that way, and do not let star counts blur your quality judgment."
     },
     "reversed": {
-      "keyword": "失衡欠账",
-      "roast": "正义逆位：仓库里欠下的技术债开始收利息，文档和测试都被你判了缓刑。该还的账不会消失，只会换个更贵的姿势出现。"
+      "keyword": "Unpaid debt",
+      "roast": "Justice (reversed): The technical debt is collecting interest, and docs and tests have been handed suspended sentences. Debt does not vanish; it returns in a more expensive pose."
     }
   },
   "12": {
@@ -160,12 +160,12 @@
     "name_en": "The Hanged Man",
     "image": "/assets/cards/12.webp",
     "upright": {
-      "keyword": "换位暂停",
-      "roast": "倒吊人正位：你愿意停下来换个角度看问题，这段停滞未必是坏事。但悬着不等于想通，给自己一个期限，别把等待修成习惯。"
+      "keyword": "New angle",
+      "roast": "The Hanged Man (upright): You are willing to pause and look from another angle, and this stall may not be wasted. But hanging is not the same as figuring it out; set a deadline before waiting becomes a habit."
     },
     "reversed": {
-      "keyword": "困守停滞",
-      "roast": "倒吊人逆位：你被困在旧方案里太久了，明明难受还硬说是在沉淀。换个视角不是认输，是停止无效消耗。"
+      "keyword": "Stuck in place",
+      "roast": "The Hanged Man (reversed): You have been trapped in the old approach too long, insisting the discomfort is incubation. Changing your angle is not surrender; it is ending wasted effort."
     }
   },
   "13": {
@@ -173,12 +173,12 @@
     "name_en": "Death",
     "image": "/assets/cards/13.webp",
     "upright": {
-      "keyword": "结束重生",
-      "roast": "死神正位：旧项目该结束了，这不是失败，是给新东西腾位置。体面地归档、写清交接，比假装它还在维护更负责。"
+      "keyword": "Endings",
+      "roast": "Death (upright): An old project needs to end. That is not failure; it is making room. Archive it properly and write the handoff — more responsible than pretending it is still maintained."
     },
     "reversed": {
-      "keyword": "恋旧拖尾",
-      "roast": "死神逆位：你舍不得关掉那些一年没动的仓库，像守着一堆已经停机的服务器。结束不会要命，拖着才会。"
+      "keyword": "Clinging on",
+      "roast": "Death (reversed): You cannot let go of repos that have not moved in a year, guarding servers that are already off. Ending will not kill you; dragging it out will."
     }
   },
   "14": {
@@ -186,12 +186,12 @@
     "name_en": "Temperance",
     "image": "/assets/cards/14.webp",
     "upright": {
-      "keyword": "平衡调和",
-      "roast": "节制正位：你的技术栈和节奏都还算均衡，既不盲追新，也没彻底躺平。保持这种火候，别被一次爆款冲乱配方。"
+      "keyword": "Balance",
+      "roast": "Temperance (upright): Your stack and pace are reasonably balanced — neither trend-chasing nor fully checked out. Keep the mixture; do not let one viral moment wreck the recipe."
     },
     "reversed": {
-      "keyword": "节奏失控",
-      "roast": "节制逆位：工作时长、项目数量和咖啡摄入一起失控。你以为自己在多线程，其实只是把同一份注意力切得更碎。"
+      "keyword": "Runaway pace",
+      "roast": "Temperance (reversed): Work hours, project count, and coffee intake have all lost control. You think you are multithreading; you are just slicing the same attention thinner."
     }
   },
   "15": {
@@ -199,12 +199,12 @@
     "name_en": "The Devil",
     "image": "/assets/cards/15.webp",
     "upright": {
-      "keyword": "欲望沉迷",
-      "roast": "恶魔正位：凌晨提交、连续 Push、越忙越停不下来，你对代码有真实的瘾。热爱可以，但别把疲劳当勋章，身体不是 CI，修不好。"
+      "keyword": "Obsession",
+      "roast": "The Devil (upright): Late-night commits, endless pushes, no ability to stop — you are genuinely hooked on code. Love it, but do not wear exhaustion as a badge; your body is not CI and cannot be rebuilt."
     },
     "reversed": {
-      "keyword": "挣脱执念",
-      "roast": "恶魔逆位：你终于开始想摆脱那种“必须一直在线”的执念，这是好事。先关掉一个不必要的通知，再谈自由。"
+      "keyword": "Breaking free",
+      "roast": "The Devil (reversed): You are finally questioning the need to be always online. Good. Turn off one unnecessary notification before you talk about freedom."
     }
   },
   "16": {
@@ -212,12 +212,12 @@
     "name_en": "The Tower",
     "image": "/assets/cards/16.webp",
     "upright": {
-      "keyword": "崩塌重建",
-      "roast": "高塔正位：仓库结构或技术选型可能要塌一次，早发现早重建。别急着护住旧墙，先确认地基是不是从一开始就歪了。"
+      "keyword": "Collapse",
+      "roast": "The Tower (upright): A repo structure or tech choice may collapse, and early collapse is cheaper. Do not rush to protect the old walls; first check whether the foundation was crooked from day one."
     },
     "reversed": {
-      "keyword": "粉饰风险",
-      "roast": "高塔逆位：问题已经冒烟，你还在给外墙刷漆。真正的风险不是重构，是继续假装这套东西还能撑。"
+      "keyword": "Painted-over risk",
+      "roast": "The Tower (reversed): The problem is already smoking, and you are repainting the facade. The real risk is not the refactor; it is pretending this thing can still hold."
     }
   },
   "17": {
@@ -225,12 +225,12 @@
     "name_en": "The Star",
     "image": "/assets/cards/17.webp",
     "upright": {
-      "keyword": "希望灵感",
-      "roast": "星星正位：你的项目有被看见的潜质，Star 和关注度是真实的回声。别把希望全押在曝光上，把文档和体验补齐，光才留得住。"
+      "keyword": "Hope",
+      "roast": "The Star (upright): Your projects have a real chance of being seen; stars and attention are genuine echoes. Do not bet everything on exposure — finish the docs and the experience so the light stays."
     },
     "reversed": {
-      "keyword": "空等曝光",
-      "roast": "星星逆位：你还在等别人发现你的好，但仓库连使用说明都没写全。希望不是流量，先把作品做到值得被看见。"
+      "keyword": "Waiting for light",
+      "roast": "The Star (reversed): You are waiting for people to discover your work, but the repo does not even have complete usage instructions. Hope is not traffic; make the thing worth seeing first."
     }
   },
   "18": {
@@ -238,12 +238,12 @@
     "name_en": "The Moon",
     "image": "/assets/cards/18.webp",
     "upright": {
-      "keyword": "迷雾直觉",
-      "roast": "月亮正位：直觉和不安同时在起作用，你对项目的判断有点被情绪带偏。先看数据，再决定要不要推翻重来。"
+      "keyword": "Illusion",
+      "roast": "The Moon (upright): Intuition and anxiety are both talking, and your judgment is being pulled by mood. Look at the data before deciding to tear everything down."
     },
     "reversed": {
-      "keyword": "看清自欺",
-      "roast": "月亮逆位：迷雾在散，你开始看清哪些项目只是自我感动。承认这点会疼，但比继续在错误方向上熬夜便宜。"
+      "keyword": "Clear-eyed",
+      "roast": "The Moon (reversed): The fog is clearing, and you can see which projects were just self-soothing. Admitting it hurts, but it is cheaper than another year of late nights in the wrong direction."
     }
   },
   "19": {
@@ -251,12 +251,12 @@
     "name_en": "The Sun",
     "image": "/assets/cards/19.webp",
     "upright": {
-      "keyword": "光明成功",
-      "roast": "太阳正位：数据、活跃度和表达都在发光，这是你少有的顺风局。别飘，顺风时把基础打牢，逆风才有东西可依靠。"
+      "keyword": "Radiance",
+      "roast": "The Sun (upright): Metrics, activity, and presentation are all glowing; this is a rare tailwind. Do not float away — use the good weather to lay foundations you can lean on later."
     },
     "reversed": {
-      "keyword": "虚热失真",
-      "roast": "太阳逆位：表面看着热闹，实际交付却有点虚。别用 star 和口号给自己打光，用户的真实反馈才是太阳。"
+      "keyword": "Hollow hype",
+      "roast": "The Sun (reversed): It looks busy on the surface, but delivery is a little hollow. Stop lighting yourself with stars and slogans; real user feedback is the sun."
     }
   },
   "20": {
@@ -264,12 +264,12 @@
     "name_en": "Judgement",
     "image": "/assets/cards/20.webp",
     "upright": {
-      "keyword": "复盘觉醒",
-      "roast": "审判正位：老项目在召唤你，过去的代码和选择到了该复盘的时候。别怕看见旧账，能把它捡起来的人已经赢了一半。"
+      "keyword": "Reckoning",
+      "roast": "Judgement (upright): Old projects are calling, and past code and choices are due for review. Do not fear the ledger; whoever can pick it up has already won half."
     },
     "reversed": {
-      "keyword": "回避改变",
-      "roast": "审判逆位：你听见了该改变的声音，却一直按掉闹钟。复盘不是审判自己，是给下一次提交一个更清醒的理由。"
+      "keyword": "Dodging change",
+      "roast": "Judgement (reversed): You hear the call to change and keep hitting snooze. A retrospective is not a trial; it is a clearer reason for the next commit."
     }
   },
   "21": {
@@ -277,12 +277,12 @@
     "name_en": "The World",
     "image": "/assets/cards/21.webp",
     "upright": {
-      "keyword": "完成整合",
-      "roast": "世界正位：你的工程拼图接近完整，能交付、能维护、也有人看见。别把完成当终点，下一轮循环从整理文档开始。"
+      "keyword": "Completion",
+      "roast": "The World (upright): The engineering puzzle is nearly complete: shippable, maintainable, and seen. Do not treat completion as the end; the next cycle starts with cleaning the docs."
     },
     "reversed": {
-      "keyword": "差临门一脚",
-      "roast": "世界逆位：差最后一步却总收不了尾，项目永远停在 90%。把发布按钮按下去，比再改十版配色更接近完整。"
+      "keyword": "Last mile",
+      "roast": "The World (reversed): Always one step short, always stuck at 90%. Press publish. That gets you closer to complete than ten more rounds of color tweaking."
     }
   }
 }

@@ -39,7 +39,8 @@ The PHP backend accepts a GitHub username or profile URL and returns three tarot
 cards (past / present / future) as JSON. It uses real GitHub data to score all 22
 Major Arcana cards, caches results for 24 hours, and writes each reading through
 SiliconFlow. If the model is unavailable or returns invalid JSON, the deck's
-built-in roasts are used instead.
+built-in roasts are used instead. Card roasts, summaries, and API error messages
+are written in English; use `name_en` when rendering an English UI.
 
 ### Setup
 
