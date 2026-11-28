@@ -29,144 +29,155 @@
       margin: 0;
       min-height: 100vh;
       color: var(--ink);
-      background:
-        radial-gradient(ellipse at 15% -10%, rgba(89, 73, 154, .38), transparent 45%),
-        radial-gradient(ellipse at 88% 8%, rgba(28, 83, 105, .3), transparent 40%),
-        linear-gradient(180deg, #090b17 0%, #080a14 55%, #060712 100%);
+      background: #060712;
       font-family: var(--sans);
       line-height: 1.6;
     }
 
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: .45;
-      background-image:
-        radial-gradient(circle at 18% 22%, rgba(255,255,255,.55) 0 1px, transparent 1.5px),
-        radial-gradient(circle at 72% 16%, rgba(255,255,255,.35) 0 1px, transparent 1.5px),
-        radial-gradient(circle at 44% 74%, rgba(255,255,255,.45) 0 1px, transparent 1.5px),
-        radial-gradient(circle at 91% 66%, rgba(255,255,255,.3) 0 1px, transparent 1.5px);
-      background-size: 220px 220px, 310px 310px, 260px 260px, 350px 350px;
-      mix-blend-mode: screen;
-    }
+    /* One starry scene behind the whole page (entry and reading). */
+    .page-backdrop { position: fixed; inset: 0; z-index: 0; }
 
     .shell {
       position: relative;
-      width: min(1080px, calc(100% - 40px));
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: min(760px, calc(100% - 40px));
       margin: 0 auto;
-      padding: 64px 0 56px;
+      padding: 48px 0 40px;
+      text-align: center;
     }
 
-    header { max-width: 760px; margin-bottom: 38px; }
-
     .eyebrow {
-      margin: 0 0 14px;
+      margin: 0 0 18px;
       color: var(--gold);
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .24em;
+      font-weight: 600;
+      letter-spacing: .34em;
       text-transform: uppercase;
     }
 
     h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin-top: 0; }
 
-    h1 {
-      margin-bottom: 14px;
-      font-size: clamp(42px, 7vw, 76px);
-      line-height: .98;
-      letter-spacing: -.035em;
+    .intro h1 {
+      margin: 0 auto;
+      max-width: 12ch;
+      font-size: clamp(44px, 8vw, 84px);
+      line-height: 1.02;
+      letter-spacing: -.02em;
     }
-
-    .lede {
-      max-width: 640px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 17px;
+    .intro h1 .word { display: inline-block; white-space: pre; }
+    .intro-rule {
+      width: 120px;
+      height: 1px;
+      margin: 26px auto 20px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
     }
+    .lede { margin: 0; color: var(--muted); font-size: 16px; letter-spacing: .04em; }
 
-    .panel {
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: linear-gradient(180deg, rgba(20, 23, 45, .84), rgba(12, 14, 28, .8));
-      box-shadow: 0 30px 80px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255,255,255,.035);
-      backdrop-filter: blur(16px);
+    .shell > main { width: 100%; }
+    .draw-panel { width: 100%; margin-top: 40px; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
     }
-
-    .draw-panel { padding: 24px; }
-
-    label {
-      display: block;
-      margin-bottom: 10px;
-      color: var(--gold);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
+    .input-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: min(540px, 100%);
+      margin: 0 auto;
+      padding: 6px 6px 6px 22px;
+      border: 1px solid rgba(225, 195, 116, .35);
+      border-radius: 999px;
+      background: rgba(8, 9, 22, .55);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+      backdrop-filter: blur(14px);
+      transition: border-color .3s, box-shadow .3s;
     }
-
-    .input-row { display: flex; gap: 12px; }
-
-    input {
-      width: 100%;
+    .input-bar:focus-within {
+      border-color: rgba(225, 195, 116, .75);
+      box-shadow: 0 0 0 4px rgba(225, 195, 116, .08), 0 0 40px rgba(225, 195, 116, .18), 0 20px 60px rgba(0,0,0,.45);
+    }
+    .input-bar input {
+      flex: 1;
       min-width: 0;
-      padding: 15px 17px;
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 12px;
+      padding: 12px 0;
+      border: 0;
       outline: none;
       color: var(--ink);
-      background: rgba(3, 5, 13, .58);
+      background: transparent;
       font: inherit;
-      transition: border-color .2s, box-shadow .2s;
+      font-size: 16px;
     }
-
-    input:focus {
-      border-color: rgba(225, 195, 116, .62);
-      box-shadow: 0 0 0 3px rgba(225, 195, 116, .1);
-    }
-
-    input::placeholder { color: #77788a; }
-
-    button {
+    .input-bar input::placeholder { color: #6f7083; }
+    .draw-button {
       flex: 0 0 auto;
-      padding: 15px 25px;
-      border: 1px solid var(--gold);
-      border-radius: 12px;
+      padding: 13px 24px;
+      border: 0;
+      border-radius: 999px;
       color: #15130b;
-      background: var(--gold);
+      background: linear-gradient(135deg, #f3dc95, #d9b45a);
       font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform .2s, filter .2s, opacity .2s;
-    }
-
-    button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
-    button:disabled { cursor: wait; opacity: .55; transform: none; }
-
-    .hint {
-      margin: 12px 0 0;
-      color: #7f8090;
-      font-size: 13px;
-    }
-
-    .status {
-      min-height: 26px;
-      margin: 20px 2px 0;
-      color: var(--muted);
       font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      cursor: pointer;
+      transition: transform .2s, filter .2s, opacity .2s, box-shadow .3s;
     }
+    .draw-button:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); box-shadow: 0 0 28px rgba(243, 220, 149, .45); }
+    .draw-button:disabled { cursor: wait; opacity: .55; transform: none; }
 
+    .hint { margin: 16px 0 0; color: #6c6d80; font-size: 12px; letter-spacing: .08em; }
+    .status { min-height: 24px; margin: 14px 0 0; color: var(--muted); font-size: 14px; }
     .status.error { color: var(--danger); }
+
+    /* ---------- Entry intro: revealed step by step, like animated slides ---------- */
+    .intro-in .intro-step { animation: intro-rise .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0s); }
+    .intro-in .intro h1 .word { animation: intro-word 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.55s + var(--w) * .12s); }
+    .intro-in .intro-rule { animation: intro-line 1s cubic-bezier(.6,0,.2,1) both; animation-delay: var(--d); }
+    .intro-in .input-bar { animation: intro-unfold 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
+    .intro-in .input-bar input { animation: intro-fade .6s ease both; animation-delay: calc(var(--d) + .55s); }
+    .intro-in .draw-button { animation: intro-fade .5s ease both, intro-glow 1.6s ease-out both; animation-delay: calc(var(--d) + .5s), calc(var(--d) + .8s); }
+    .intro-in .page-backdrop { animation: intro-fade 1.6s ease both; }
+    @keyframes intro-rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes intro-word {
+      from { opacity: 0; transform: translateY(.45em); filter: blur(10px); }
+      to { opacity: 1; transform: none; filter: blur(0); }
+    }
+    @keyframes intro-line {
+      from { width: 0; opacity: 0; }
+      to { width: 120px; opacity: 1; }
+    }
+    @keyframes intro-unfold {
+      0% { opacity: 0; transform: scaleX(.12); }
+      40% { opacity: 1; }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes intro-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes intro-glow {
+      0% { box-shadow: 0 0 0 rgba(243, 220, 149, 0); }
+      35% { box-shadow: 0 0 36px rgba(243, 220, 149, .8); }
+      100% { box-shadow: 0 0 0 rgba(243, 220, 149, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .intro-in .intro-step, .intro-in .intro h1 .word, .intro-in .intro-rule, .intro-in .input-bar,
+      .intro-in .input-bar input, .intro-in .draw-button, .intro-in .page-backdrop { animation: none; }
+    }
 
     /* ---------- Reading view: same starry scene as the draw animation ---------- */
     body.is-reading .shell > header,
     body.is-reading .draw-panel,
     body.is-reading footer { display: none; }
-    body.is-reading .shell { width: 100%; padding: 0; }
+    body.is-reading .shell { width: 100%; padding: 0; display: block; }
 
     .reading { position: relative; min-height: 100vh; }
-    .reading-backdrop { position: fixed; inset: 0; z-index: 0; }
     .reading-inner {
       position: relative;
       z-index: 1;
@@ -368,53 +379,46 @@
     }
 
     footer {
-      margin-top: 42px;
-      color: #6f7081;
-      font-size: 12px;
+      margin-top: 56px;
+      color: #5d5e70;
+      font-size: 11px;
+      letter-spacing: .08em;
     }
+    footer a { color: #8a889e; }
 
-    footer a { color: #9d9aae; }
-
-    @media (max-width: 760px) {
-      .shell { width: min(100% - 28px, 640px); padding-top: 40px; }
-      .draw-panel { padding: 18px; }
-      .input-row { flex-direction: column; }
-      button { width: 100%; }
-    }
-
-    @media (max-width: 420px) {
-      h1 { font-size: 40px; }
+    @media (max-width: 560px) {
+      .input-bar { flex-direction: column; gap: 4px; padding: 6px; border-radius: 22px; }
+      .input-bar input { width: 100%; padding: 12px 14px; text-align: center; }
+      .draw-button { width: 100%; }
     }
   </style>
 </head>
 <body>
+  <div class="page-backdrop" aria-hidden="true"></div>
   <div class="shell">
-    <header>
-      <p class="eyebrow">WICS VIBE SON · GITHUB TAROT</p>
-      <h1>Let your commits tell the future.</h1>
-      <p class="lede">
-        Three cards, one real GitHub history. The deck reads your public repos,
-        commits, and late-night pushes — then says what it sees.
-      </p>
+    <header class="intro">
+      <p class="eyebrow intro-step" style="--d: .15s">WICS Vibe Son · GitHub Tarot</p>
+      <h1 aria-label="Let your commits tell the future."><span class="word" style="--w:0" aria-hidden="true">Let </span><span class="word" style="--w:1" aria-hidden="true">your </span><span class="word" style="--w:2" aria-hidden="true">commits </span><span class="word" style="--w:3" aria-hidden="true">tell </span><span class="word" style="--w:4" aria-hidden="true">the </span><span class="word" style="--w:5" aria-hidden="true">future.</span></h1>
+      <div class="intro-rule" style="--d: 1.45s" aria-hidden="true"></div>
+      <p class="lede intro-step" style="--d: 1.7s">Three cards. One GitHub history. No login.</p>
     </header>
 
     <main>
-      <section class="panel draw-panel" aria-labelledby="draw-label">
+      <section class="draw-panel">
         <form id="reading-form">
-          <label id="draw-label" for="github-id">GitHub username or profile URL</label>
-          <div class="input-row">
+          <label class="visually-hidden" for="github-id">GitHub username or profile URL</label>
+          <div class="input-bar" style="--d: 2.15s">
             <input id="github-id" name="github_id" type="text" autocomplete="off"
-                   spellcheck="false" placeholder="octocat or github.com/octocat"
+                   spellcheck="false" placeholder="Your GitHub username"
                    required>
-            <button id="draw-button" type="submit">Draw the cards</button>
+            <button id="draw-button" class="draw-button" type="submit">Draw the cards</button>
           </div>
-          <p class="hint">Public data only. No login, no OAuth, no repo access.</p>
+          <p class="hint intro-step" style="--d: 2.9s">Public data only · username or github.com link</p>
         </form>
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
 
       <section id="result" class="reading" hidden aria-labelledby="reading-title">
-        <div class="reading-backdrop" aria-hidden="true"></div>
         <div class="reading-inner">
           <header class="reading-head">
             <p class="eyebrow" id="reading-title">Your reading</p>
@@ -441,7 +445,7 @@
       </section>
     </main>
 
-    <footer>
+    <footer class="intro-step" style="--d: 3.2s">
       Built by Song Tianxiang · <a href="/" rel="home">songtianxiang.com</a>
     </footer>
   </div>
@@ -462,13 +466,24 @@
       const accountName = document.getElementById("account-name");
       const accountMeta = document.getElementById("account-meta");
       const hint = document.getElementById("spread-hint");
-      const backdrop = result.querySelector(".reading-backdrop");
+      const backdrop = document.querySelector(".page-backdrop");
       const againButton = document.getElementById("again");
       const SLOT_LABEL = { past: "Past", present: "Present", future: "Future" };
       const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
         "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
       const canHover = window.matchMedia("(hover: hover)").matches;
-      let scene = null; // starry background behind the reading
+      // One starry scene behind the whole page; the reading shifts its mood per card.
+      const scene = TarotLoader.createScene(backdrop);
+
+      // Entry intro: title, subtitle, then the input bar appear one after another.
+      function playIntro() {
+        document.body.classList.remove("intro-in");
+        void document.body.offsetWidth; // restart the CSS animations
+        document.body.classList.add("intro-in");
+      }
+      playIntro();
+      // On desktop, put the cursor in the box once the bar has appeared (not on phones: no surprise keyboard).
+      if (canHover) setTimeout(() => input.focus({ preventScroll: true }), 2600);
 
       let deckPromise = null;
       let busy = false;
@@ -588,7 +603,6 @@
         document.body.classList.add("is-reading");
         result.hidden = false;
         window.scrollTo(0, 0);
-        if (!scene) scene = TarotLoader.createScene(backdrop);
         backdrop.classList.add("is-reading");
         scene.setMood(null);
         requestAnimationFrame(() => cardsEl.classList.add("is-shown"));
@@ -598,12 +612,14 @@
 
       function closeReading() {
         openCard(null);
-        if (scene) { scene.destroy(); scene = null; }
+        backdrop.classList.remove("is-reading");
         result.hidden = true;
         document.body.classList.remove("is-reading");
         setStatus("");
         input.value = "";
-        input.focus();
+        window.scrollTo(0, 0);
+        playIntro();
+        if (canHover) setTimeout(() => input.focus({ preventScroll: true }), 2600);
       }
 
       againButton.addEventListener("click", closeReading);
