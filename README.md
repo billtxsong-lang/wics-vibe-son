@@ -9,6 +9,7 @@ The scene is built to feel mysterious rather than plain:
 - a slowly rotating zodiac magic circle (zodiac signs, planets, hexagram) behind the deck, glowing brighter when cards are picked
 - drifting nebula clouds, rising gold dust and occasional shooting stars
 - sparkle trails while the cards shuffle and fan out
+- **every card has its own atmosphere**: when a card turns over, the sky, nebula, magic circle and light shift to that card's colours, with a signature effect for many cards — lightning for The Tower, embers for The Devil and The Magician, falling stars for The Star, mist for The Moon, bright rays for The Sun. Reversed cards make the scene dimmer and greyer. Pass `{ moods: false }` to `show()` to keep the default colours
 - cards waiting to be turned over glow and lift on hover; a ring of light when a card is chosen, a flash and burst of sparks as each card turns face up, and rotating light rays behind the revealed cards
 
 ### Preview

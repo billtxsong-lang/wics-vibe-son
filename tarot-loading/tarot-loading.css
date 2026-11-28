@@ -1,4 +1,12 @@
 /* Tarot card-draw loading animation */
+
+/* Mood colours: registered so they fade smoothly when a card changes the atmosphere. */
+@property --bg1 { syntax: "<color>"; inherits: true; initial-value: #232765; }
+@property --bg2 { syntax: "<color>"; inherits: true; initial-value: #10123a; }
+@property --neb1 { syntax: "<color>"; inherits: true; initial-value: #6b2fa8; }
+@property --neb2 { syntax: "<color>"; inherits: true; initial-value: #1f4fa8; }
+@property --neb3 { syntax: "<color>"; inherits: true; initial-value: #a8326b; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #e6c46a; }
 .tarot-loader {
   --card-w: min(150px, 30vw);
   --card-h: calc(var(--card-w) * 5 / 3);
@@ -11,10 +19,10 @@
   align-items: center;
   justify-content: center;
   gap: 28px;
-  background: radial-gradient(ellipse at center, #232765 0%, #10123a 60%, #07081c 100%);
+  background: radial-gradient(ellipse at center, var(--bg1) 0%, var(--bg2) 60%, #050612 100%);
+  transition: opacity 0.5s ease, --bg1 1.6s ease, --bg2 1.6s ease, --neb1 1.6s ease, --neb2 1.6s ease, --neb3 1.6s ease, --accent 1.2s ease;
   color: #f3e7c4;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  transition: opacity 0.5s ease;
   overflow: hidden;
 }
 .tarot-loader.is-hidden { opacity: 0; pointer-events: none; }
@@ -81,7 +89,7 @@
 .tarot-loader__status { transition: opacity 0.4s ease; }
 .tarot-loader.is-revealed .tarot-loader__status { opacity: 0; }
 .tarot-loader__caption .num { font-family: Georgia, "Times New Roman", serif; font-size: 13px; letter-spacing: 0.3em; opacity: 0.7; }
-.tarot-loader__caption .name { font-family: Georgia, "Times New Roman", serif; font-size: 22px; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 4px; }
+.tarot-loader__caption .name { font-family: Georgia, "Times New Roman", serif; font-size: 22px; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 4px; }
 
 .tarot-loader__status { font-size: 14px; letter-spacing: 0.2em; opacity: 0.8; }
 .tarot-loader__status::after {
@@ -139,9 +147,9 @@
   mix-blend-mode: screen;
   animation: tarot-drift 26s ease-in-out infinite alternate;
 }
-.tarot-fx-nebula i:nth-child(1) { left: -25vmax; top: -20vmax; background: radial-gradient(circle, #6b2fa8 0%, transparent 65%); }
-.tarot-fx-nebula i:nth-child(2) { right: -30vmax; top: 10vmax; background: radial-gradient(circle, #1f4fa8 0%, transparent 65%); animation-duration: 32s; animation-delay: -8s; }
-.tarot-fx-nebula i:nth-child(3) { left: 10vmax; bottom: -35vmax; background: radial-gradient(circle, #a8326b 0%, transparent 60%); opacity: 0.22; animation-duration: 38s; animation-delay: -15s; }
+.tarot-fx-nebula i:nth-child(1) { left: -25vmax; top: -20vmax; background: radial-gradient(circle, var(--neb1) 0%, transparent 65%); }
+.tarot-fx-nebula i:nth-child(2) { right: -30vmax; top: 10vmax; background: radial-gradient(circle, var(--neb2) 0%, transparent 65%); animation-duration: 32s; animation-delay: -8s; }
+.tarot-fx-nebula i:nth-child(3) { left: 10vmax; bottom: -35vmax; background: radial-gradient(circle, var(--neb3) 0%, transparent 60%); opacity: 0.22; animation-duration: 38s; animation-delay: -15s; }
 @keyframes tarot-drift {
   0% { transform: translate(0, 0) scale(1); }
   100% { transform: translate(6vmax, -4vmax) scale(1.15); }
@@ -160,9 +168,9 @@
   transition: opacity 1.2s ease, transform 1.6s cubic-bezier(.2,.8,.2,1), filter 1.2s ease;
 }
 .tarot-fx-circle svg { width: 100%; height: 100%; overflow: visible; }
-.tarot-fx-circle svg * { fill: none; stroke: #e6c46a; stroke-width: 0.8; }
+.tarot-fx-circle svg * { fill: none; stroke: var(--accent); stroke-width: 0.8; }
 .tarot-fx-circle svg text {
-  fill: #e6c46a; stroke: none; font-size: 15px; text-anchor: middle; dominant-baseline: central;
+  fill: var(--accent); stroke: none; font-size: 15px; text-anchor: middle; dominant-baseline: central;
   font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols", serif;
 }
 .tarot-fx-circle svg text.small { font-size: 11px; }
@@ -192,7 +200,7 @@
   z-index: 2;
   opacity: 0;
   pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 226, 150, 0.16) 0deg 4deg, transparent 4deg 15deg);
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 18%, transparent) 0deg 4deg, transparent 4deg 15deg);
   -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%);
   mask: radial-gradient(circle, #000 8%, transparent 62%);
   border-radius: 50%;
@@ -299,3 +307,15 @@
 @media (prefers-reduced-motion: reduce) {
   .tarot-card.is-awaiting .tarot-card__back { animation: none; box-shadow: 0 0 0 2px #fff1c8, 0 0 30px rgba(246, 220, 150, 0.7); }
 }
+
+/* Card moods */
+.tarot-fx-nebula, .tarot-fx-circle svg { transition: filter 1.6s ease; }
+.tarot-loader.mood-reversed .tarot-fx-nebula { filter: saturate(0.45) brightness(0.7); }
+.tarot-loader.mood-reversed .tarot-fx-circle svg { filter: saturate(0.4) brightness(0.8); }
+.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--outer { animation-duration: 24s; }
+.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--mid { animation-duration: 14s; }
+.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--inner { animation-duration: 7s; }
+.tarot-loader[data-mood="rays"] .tarot-fx-rays {
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 34%, transparent) 0deg 5deg, transparent 5deg 13deg);
+}
+.tarot-loader[data-mood="rays"] .tarot-fx-nebula i { opacity: 0.5; }

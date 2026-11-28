@@ -43,6 +43,34 @@
   const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
     "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
 
+  // Atmosphere of each card, applied when it is turned over.
+  //   bg: sky centre/edge, neb: three nebula clouds, accent: magic circle, light and names,
+  //   hue/sat: particle colour, fx: signature effect (embers, mist, starfall, lightning, spin, rays).
+  const MOODS = [
+    { bg: ["#1d3a4a", "#0c1a2a"], neb: ["#2fa8a0", "#5fb0e8", "#e8d36b"], accent: "#f3e7a0", hue: 55, fx: "starfall" }, // Fool: open sky
+    { bg: ["#3a1420", "#14060c"], neb: ["#a8262f", "#6b2fa8", "#e0a030"], accent: "#ffcf6b", hue: 40, fx: "embers" },   // Magician: alchemy
+    { bg: ["#141e4a", "#070b24"], neb: ["#1f3fa8", "#4a5fc8", "#8fa8d8"], accent: "#cfd8f0", hue: 220, sat: 50, fx: "mist" }, // High Priestess: veil
+    { bg: ["#1e3a26", "#0a1810"], neb: ["#2f8a4a", "#c85f8a", "#e8c06b"], accent: "#f0d8a0", hue: 330, sat: 70, fx: "mist" }, // Empress: garden
+    { bg: ["#3a1810", "#160806"], neb: ["#a82f1f", "#6b3a2f", "#c87030"], accent: "#e8b070", hue: 20, fx: "embers" },   // Emperor: fire and stone
+    { bg: ["#24164a", "#0c0820"], neb: ["#5f2fa8", "#a8862f", "#2f3fa8"], accent: "#f0d890", hue: 48 },                  // Hierophant: temple gold
+    { bg: ["#3a1430", "#160612"], neb: ["#c83f7a", "#e88aa8", "#7a3fc8"], accent: "#ffc8d8", hue: 340, fx: "mist" },     // Lovers: rose
+    { bg: ["#122a4a", "#060e1e"], neb: ["#1f5fa8", "#c8a83f", "#2fa8c8"], accent: "#e8d08a", hue: 45, fx: "starfall" },  // Chariot: speed
+    { bg: ["#3a2210", "#180c04"], neb: ["#e07a2f", "#c8402f", "#e8c04a"], accent: "#ffd890", hue: 35, fx: "embers" },    // Strength: lion's warmth
+    { bg: ["#1c2230", "#080a10"], neb: ["#3a4a6b", "#5f6f8a", "#2f3a5f"], accent: "#c8d0e0", hue: 210, sat: 25, fx: "mist" }, // Hermit: cold solitude
+    { bg: ["#24164a", "#0a0a24"], neb: ["#6b2fa8", "#2fa8a0", "#a8862f"], accent: "#e6c46a", hue: 50, fx: "spin" },      // Wheel: turning fate
+    { bg: ["#16184a", "#080822"], neb: ["#2f3fa8", "#8a2fa8", "#c8c8e0"], accent: "#e8e0f8", hue: 260, sat: 50 },        // Justice: cool balance
+    { bg: ["#0e2a34", "#041016"], neb: ["#1f6b8a", "#3f2fa8", "#6bc8c8"], accent: "#b8e8e8", hue: 185, sat: 50, fx: "mist" }, // Hanged Man: suspension
+    { bg: ["#121216", "#040406"], neb: ["#2a2a3a", "#5f1f2f", "#3a3a4a"], accent: "#d8d0c0", hue: 30, sat: 15, fx: "mist" },  // Death: ash
+    { bg: ["#2a2240", "#0e0c1c"], neb: ["#e8a05f", "#5f8ae8", "#c87ab0"], accent: "#f8e0b0", hue: 30, sat: 60, fx: "mist" },  // Temperance: dawn
+    { bg: ["#2a0608", "#0c0204"], neb: ["#a81f1f", "#5f0f1f", "#e0402f"], accent: "#ff6b4a", hue: 8, fx: "embers" },     // Devil: hellfire
+    { bg: ["#1a1a30", "#06060e"], neb: ["#3f3f6b", "#6b2fa8", "#8a8ac8"], accent: "#e8e8ff", hue: 230, sat: 40, fx: "lightning" }, // Tower: storm
+    { bg: ["#0e2048", "#040a1e"], neb: ["#1f4fa8", "#2fa8e0", "#8a6bd8"], accent: "#d8f0ff", hue: 200, sat: 60, fx: "starfall" }, // Star: starlight
+    { bg: ["#1e1648", "#08061e"], neb: ["#4a2fa8", "#2f4a8a", "#a8a8d8"], accent: "#e0e0ff", hue: 250, sat: 40, fx: "mist" },     // Moon: moonlit fog
+    { bg: ["#4a2e10", "#1e1006"], neb: ["#f0b030", "#e06a20", "#ffe080"], accent: "#fff0a0", hue: 48, fx: "rays" },      // Sun: daylight
+    { bg: ["#3a2232", "#140a12"], neb: ["#e08aa8", "#e8c05f", "#5f8ae8"], accent: "#fff0d0", hue: 40, fx: "rays" },      // Judgement: trumpet light
+    { bg: ["#123a2e", "#06140e"], neb: ["#2fa86b", "#6b2fa8", "#e8c05f"], accent: "#f0e0a0", hue: 140, sat: 60, fx: "starfall" }, // World: cosmos
+  ];
+
   const scriptSrc = document.currentScript && document.currentScript.src;
   const DEFAULT_BASE = scriptSrc ? new URL("../assets/tarot/", scriptSrc).href : "assets/tarot/";
   const DEFAULT_FACES = scriptSrc ? new URL("../assets/cards/", scriptSrc).href : "assets/cards/";
@@ -127,6 +155,10 @@
       this.meteors = [];
       this.nextMeteor = 1500;
       this.trail = null; // function returning points to sprinkle sparks on
+      this.mood = null;
+      this.bolts = [];
+      this.flash = 0;
+      this.nextBolt = 0;
       this.resize = this.resize.bind(this);
       this.frame = this.frame.bind(this);
       window.addEventListener("resize", this.resize);
@@ -161,40 +193,97 @@
         size: size * (0.5 + Math.random()), life, max: life, hue });
     }
     burst(x, y, n = 60, speed = 180) {
-      for (let i = 0; i < n; i++) this.spark(x, y, { speed, size: 2.2, life: 0.8 + Math.random() * 0.8, hue: 38 + Math.random() * 20 });
+      const hue = this.mood ? this.mood.hue : 45;
+      for (let i = 0; i < n; i++) this.spark(x, y, { speed, size: 2.2, life: 0.8 + Math.random() * 0.8, hue: hue - 8 + Math.random() * 20 });
+    }
+    // Colour and signature effect of the current card (see MOODS).
+    setMood(m) {
+      this.mood = { hue: m.hue, sat: m.sat ?? 80, fx: m.fx || null };
+      this.parts = this.parts.filter((p) => p.kind === "dust" || p.kind === "spark");
+      this.nextBolt = 600;
+    }
+    spawnMoodParticles(dt) {
+      const { W, H } = this, m = this.mood;
+      if (!m || !m.fx) return;
+      const count = (kind) => this.parts.reduce((n, p) => n + (p.kind === kind), 0);
+      if (m.fx === "embers" && Math.random() < dt * 40) {
+        this.parts.push({ kind: "ember", x: Math.random() * W, y: H + 5, vx: (Math.random() - 0.5) * 20,
+          vy: -(50 + Math.random() * 90), size: 1 + Math.random() * 2, life: 3 + Math.random() * 2, max: 5, wob: Math.random() * 6 });
+      }
+      if (m.fx === "starfall" && Math.random() < dt * 30) {
+        this.parts.push({ kind: "fall", x: Math.random() * W * 1.2, y: -10, vx: -(40 + Math.random() * 60),
+          vy: 120 + Math.random() * 140, size: 0.6 + Math.random() * 1.2, life: 6, max: 6 });
+      }
+      if (m.fx === "mist" && count("mist") < 14) {
+        this.parts.push({ kind: "mist", x: Math.random() * W, y: H * (0.3 + Math.random() * 0.8), vx: (Math.random() - 0.5) * 14,
+          vy: -(2 + Math.random() * 6), size: 90 + Math.random() * 120, life: 10 + Math.random() * 8, max: 18 });
+      }
+      if (m.fx === "lightning") {
+        this.nextBolt -= dt * 1000;
+        if (this.nextBolt <= 0) {
+          this.nextBolt = 1800 + Math.random() * 3200;
+          const pts = [];
+          let x = W * (0.15 + Math.random() * 0.7), y = 0;
+          while (y < H * (0.45 + Math.random() * 0.2)) { pts.push([x, y]); x += (Math.random() - 0.5) * 70; y += 20 + Math.random() * 30; }
+          pts.push([x, y]);
+          this.bolts.push({ pts, life: 0.35 });
+          this.flash = 0.35;
+        }
+      }
     }
     frame(now) {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       const { ctx, W, H } = this;
+      const m = this.mood || { hue: 45, sat: 80 };
       ctx.clearRect(0, 0, W, H);
+
+      // Lightning flash lights up the whole sky for a moment.
+      if (this.flash > 0) {
+        ctx.fillStyle = `rgba(220,225,255,${this.flash * 0.45})`;
+        ctx.fillRect(0, 0, W, H);
+        this.flash -= dt;
+      }
       ctx.globalCompositeOperation = "lighter";
 
       // Sparkle trails behind moving cards.
       if (this.trail) {
-        for (const p of this.trail()) if (Math.random() < 0.5) this.spark(p.x, p.y, { speed: 25, size: 1.3, life: 0.7 });
+        for (const p of this.trail()) if (Math.random() < 0.5) this.spark(p.x, p.y, { speed: 25, size: 1.3, life: 0.7, hue: m.hue });
       }
+      this.spawnMoodParticles(dt);
 
-      // Shooting stars.
+      // Shooting stars (more often under starry cards).
       this.nextMeteor -= dt * 1000;
       if (this.nextMeteor <= 0) {
-        this.nextMeteor = 2200 + Math.random() * 3500;
+        this.nextMeteor = m.fx === "starfall" ? 700 + Math.random() * 1200 : 2200 + Math.random() * 3500;
         const fromLeft = Math.random() < 0.5;
         this.meteors.push({ x: fromLeft ? Math.random() * W * 0.5 : W * (0.5 + Math.random() * 0.5), y: Math.random() * H * 0.35,
           vx: (fromLeft ? 1 : -1) * (500 + Math.random() * 300), vy: 220 + Math.random() * 120, life: 0.9 });
       }
-      this.meteors = this.meteors.filter((m) => (m.life -= dt) > 0);
-      for (const m of this.meteors) {
-        m.x += m.vx * dt; m.y += m.vy * dt;
-        const tx = m.x - m.vx * 0.12, ty = m.y - m.vy * 0.12;
-        const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
-        g.addColorStop(0, `rgba(255,240,200,${Math.min(1, m.life * 1.5)})`);
-        g.addColorStop(1, "rgba(255,240,200,0)");
+      this.meteors = this.meteors.filter((mt) => (mt.life -= dt) > 0);
+      for (const mt of this.meteors) {
+        mt.x += mt.vx * dt; mt.y += mt.vy * dt;
+        const tx = mt.x - mt.vx * 0.12, ty = mt.y - mt.vy * 0.12;
+        const g = ctx.createLinearGradient(mt.x, mt.y, tx, ty);
+        g.addColorStop(0, `hsla(${m.hue},70%,90%,${Math.min(1, mt.life * 1.5)})`);
+        g.addColorStop(1, `hsla(${m.hue},70%,90%,0)`);
         ctx.strokeStyle = g; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mt.x, mt.y); ctx.lineTo(tx, ty); ctx.stroke();
       }
 
-      // Dust and sparks.
+      // Lightning bolts.
+      this.bolts = this.bolts.filter((bt) => (bt.life -= dt) > 0);
+      for (const bt of this.bolts) {
+        for (const [w, a] of [[7, 0.25], [2, 1]]) {
+          ctx.strokeStyle = `rgba(235,235,255,${a * bt.life / 0.35})`;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          bt.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.stroke();
+        }
+      }
+
+      // Dust, sparks and mood particles.
       let dust = 0;
       this.parts = this.parts.filter((p) => {
         p.x += p.vx * dt; p.y += p.vy * dt;
@@ -203,14 +292,30 @@
           p.phase += dt * 2;
           if (p.y < -10) return false;
           const tw = 0.35 + 0.35 * Math.sin(p.phase);
-          this.glow(p.x, p.y, p.size, `rgba(246,214,140,${tw})`);
+          this.glow(p.x, p.y, p.size, `hsla(${m.hue},${m.sat}%,75%,${tw})`);
           return true;
         }
         p.life -= dt;
-        if (p.life <= 0) return false;
-        p.vy += 40 * dt; p.vx *= 0.98; p.vy *= 0.98;
-        const k = p.life / p.max;
-        this.glow(p.x, p.y, p.size * (0.6 + k), `hsla(${p.hue},90%,${60 + 25 * k}%,${k})`);
+        if (p.life <= 0 || p.y > H + 20) return false;
+        const k = Math.max(0, p.life / p.max);
+        if (p.kind === "spark") {
+          p.vy += 40 * dt; p.vx *= 0.98; p.vy *= 0.98;
+          this.glow(p.x, p.y, p.size * (0.6 + k), `hsla(${p.hue},90%,${60 + 25 * k}%,${k})`);
+        } else if (p.kind === "ember") {
+          p.wob += dt * 3; p.x += Math.sin(p.wob) * 0.6;
+          this.glow(p.x, p.y, p.size, `hsla(${m.hue + Math.random() * 15},95%,${55 + 20 * k}%,${Math.min(1, k * 1.6)})`);
+        } else if (p.kind === "fall") {
+          ctx.strokeStyle = `hsla(${m.hue},60%,90%,${0.8 * Math.min(1, k * 2)})`;
+          ctx.lineWidth = p.size;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); ctx.stroke();
+        } else if (p.kind === "mist") {
+          const fade = Math.min(1, k * 3, (p.max - p.life) / 2);
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+          g.addColorStop(0, `hsla(${m.hue},${Math.min(m.sat, 40)}%,80%,${0.07 * fade})`);
+          g.addColorStop(1, `hsla(${m.hue},${Math.min(m.sat, 40)}%,80%,0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        }
         return true;
       });
       while (dust < 70) { this.addDust(false); dust++; }
@@ -240,6 +345,7 @@
       this.running = true;
       this.target = null;
       this.tapToFlip = opts.tapToFlip !== false; // default: the user turns the cards over
+      this.moodsOff = opts.moods === false;      // default: each card changes the atmosphere
       this.onFlip = opts.onFlip || null;
       this.build(opts.text || "Drawing your card");
       this.loop();
@@ -470,6 +576,7 @@
       // Turn one card face up; reversed cards end upside down.
       const flipCard = async (i) => {
         this.root.classList.add("is-flipping");
+        setTimeout(() => this.applyMood(targets[i]), 250);
         const flip = this.move(chosen[i], { ry: 180, rot: targets[i].upright ? 0 : 180, sc: sc * 1.06 }, 720,
           { easing: "cubic-bezier(.45,.05,.3,1)" });
         // Flash and burst of sparks as the face turns towards us.
@@ -525,6 +632,20 @@
         });
         if (chosen[0]) chosen[0].el.focus({ preventScroll: true });
       });
+    }
+
+    // Shift the whole scene to the atmosphere of a card. Reversed cards are dimmer and greyer.
+    applyMood(target) {
+      if (this.moodsOff) return;
+      const m = MOODS[target.id];
+      const st = this.root.style;
+      st.setProperty("--bg1", m.bg[0]);
+      st.setProperty("--bg2", m.bg[1]);
+      m.neb.forEach((c, i) => st.setProperty("--neb" + (i + 1), c));
+      st.setProperty("--accent", m.accent);
+      this.root.dataset.mood = m.fx || "";
+      this.root.classList.toggle("mood-reversed", !target.upright);
+      if (this.fx) this.fx.setMood({ hue: m.hue, sat: target.upright ? m.sat : (m.sat ?? 80) * 0.5, fx: m.fx });
     }
 
     setStatus(text, isPrompt) {
