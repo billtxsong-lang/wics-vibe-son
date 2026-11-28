@@ -351,6 +351,14 @@
       this.ctx = null;
       this.master = null;
       this.noiseBufferCache = null;
+      this.musicRequested = false;
+      this.musicStarted = false;
+      this.musicBus = null;
+      this.musicReverb = null;
+      this.musicNodes = [];
+      this.musicTimer = null;
+      this.musicStartTimer = null;
+      this.musicPhraseCount = 0;
       this.enabled = true;
       try { this.enabled = localStorage.getItem("tarot-sound") !== "off"; } catch (e) {}
       if (this.supported) {
@@ -391,7 +399,14 @@
     resume() {
       if (!this.supported) return;
       const ctx = this.ensure();
-      if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().then(() => {
+          if (this.musicRequested && this.enabled) this.beginMusic();
+        }).catch(() => {});
+      } else if (this.musicRequested && this.enabled) {
+        this.beginMusic();
+      }
     }
 
     active() {
@@ -414,14 +429,253 @@
           this.master.gain.cancelScheduledValues(this.ctx.currentTime);
           this.master.gain.setTargetAtTime(0.7, this.ctx.currentTime, 0.05);
         }
+        if (this.musicRequested) this.startMusic();
       } else if (this.ctx && this.master) {
         this.master.gain.cancelScheduledValues(this.ctx.currentTime);
         this.master.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+        this.haltMusic();
       }
       return this.enabled;
     }
 
     toggle() { return this.setEnabled(!this.enabled); }
+
+    makeImpulse(seconds = 3.6, decay = 2.4) {
+      const ctx = this.ctx;
+      const length = Math.floor(ctx.sampleRate * seconds);
+      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+      }
+      return impulse;
+    }
+
+    setupMusicBus() {
+      const ctx = this.ctx;
+      this.musicBus = ctx.createGain();
+      this.musicBus.gain.value = 0.0001;
+      this.musicBus.connect(this.master);
+      if (ctx.createConvolver) {
+        this.musicReverb = ctx.createGain();
+        this.musicReverb.gain.value = 0.52;
+        const conv = ctx.createConvolver();
+        conv.buffer = this.makeImpulse(3.6, 2.5);
+        this.musicBus.connect(this.musicReverb);
+        this.musicReverb.connect(conv);
+        conv.connect(this.master);
+        this.musicConv = conv;
+      }
+    }
+
+    musicOut(pan = 0) {
+      const ctx = this.ctx;
+      if (ctx.createStereoPanner) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, pan));
+        p.connect(this.musicBus);
+        return p;
+      }
+      return this.musicBus;
+    }
+
+    musicBell(freq, delay = 0, gain = 0.02, pan = 0) {
+      const ctx = this.active();
+      if (!ctx || !this.musicBus) return;
+      const t = ctx.currentTime + Math.max(0.002, delay);
+      const out = this.musicOut(pan);
+      [[1, 1], [2.01, 0.26], [3.98, 0.1]].forEach(([mult, level]) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = freq * mult;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * level), t + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+        osc.connect(env);
+        env.connect(out);
+        osc.start(t);
+        osc.stop(t + 2.9);
+      });
+    }
+
+    musicChord() {
+      const ctx = this.active();
+      if (!ctx || !this.musicBus) return;
+      const chords = [
+        [146.83, 174.61, 220.00],
+        [116.54, 146.83, 174.61],
+        [110.00, 130.81, 164.81],
+        [146.83, 185.00, 220.00],
+      ];
+      const chord = chords[Math.floor(Math.random() * chords.length)];
+      const t = ctx.currentTime + 0.05;
+      chord.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        osc.detune.value = (Math.random() - 0.5) * 7;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.008, t + 3.2);
+        env.gain.linearRampToValueAtTime(0.0001, t + 8.4);
+        const out = this.musicOut((i - 1) * 0.28);
+        osc.connect(env);
+        env.connect(out);
+        osc.start(t);
+        osc.stop(t + 8.5);
+      });
+    }
+
+    musicThump(delay = 0) {
+      const ctx = this.active();
+      if (!ctx || !this.musicBus) return;
+      const t = ctx.currentTime + Math.max(0.002, delay);
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(64, t);
+      osc.frequency.exponentialRampToValueAtTime(31, t + 0.75);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.024, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+      osc.connect(env);
+      env.connect(this.musicOut(0));
+      osc.start(t);
+      osc.stop(t + 1.2);
+    }
+
+    startDrone(ctx) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 260;
+      filter.Q.value = 0.6;
+      const droneGain = ctx.createGain();
+      droneGain.gain.value = 0.06;
+      filter.connect(droneGain);
+      droneGain.connect(this.musicBus);
+      const nodes = [filter, droneGain];
+
+      [[55, "sine", 0.5, -4], [82.41, "sine", 0.26, 5], [110, "triangle", 0.18, 0]].forEach(([freq, type, level, detune]) => {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        const g = ctx.createGain();
+        g.gain.value = level;
+        osc.connect(g);
+        g.connect(filter);
+        osc.start();
+        nodes.push(osc, g);
+      });
+
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.055;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 90;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+      nodes.push(lfo, lfoGain);
+
+      const wind = ctx.createBufferSource();
+      wind.buffer = this.noiseBuffer();
+      wind.loop = true;
+      const windFilter = ctx.createBiquadFilter();
+      windFilter.type = "bandpass";
+      windFilter.frequency.value = 620;
+      windFilter.Q.value = 0.55;
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0.009;
+      wind.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(this.musicBus);
+      wind.start();
+      nodes.push(wind, windFilter, windGain);
+
+      this.musicNodes.push(...nodes);
+    }
+
+    musicPhrase() {
+      if (!this.musicStarted || !this.enabled) return;
+      this.musicPhraseCount++;
+      const scale = [146.83, 174.61, 196.00, 220.00, 233.08, 261.63, 293.66, 329.63, 349.23, 440.00, 523.25];
+      const note = scale[Math.floor(Math.random() * scale.length)];
+      this.musicBell(note, 0.03, 0.019, -0.3 + Math.random() * 0.6);
+      if (Math.random() < 0.55) this.musicBell(note * 1.5, 0.52, 0.012, 0.3 - Math.random() * 0.6);
+      if (Math.random() < 0.4) this.musicThump(0.1);
+      if (this.musicPhraseCount % 2 === 1) this.musicChord();
+    }
+
+    beginMusic() {
+      if (this.musicStarted || !this.musicRequested || !this.enabled) return;
+      const ctx = this.active();
+      if (!ctx) return;
+      this.musicStarted = true;
+      this.setupMusicBus();
+      const now = ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setValueAtTime(0.0001, now);
+      this.musicBus.gain.exponentialRampToValueAtTime(0.62, now + 2.4);
+      this.startDrone(ctx);
+      this.musicPhraseCount = 0;
+      this.musicStartTimer = setTimeout(() => this.musicPhrase(), 900);
+      this.musicTimer = setInterval(() => this.musicPhrase(), 4200);
+    }
+
+    startMusic() {
+      this.musicRequested = true;
+      if (!this.enabled) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      if (ctx.state !== "running") {
+        ctx.resume().then(() => {
+          if (this.musicRequested && this.enabled) this.beginMusic();
+        }).catch(() => {});
+        return;
+      }
+      this.beginMusic();
+    }
+
+    haltMusic() {
+      this.musicStarted = false;
+      clearTimeout(this.musicStartTimer);
+      clearInterval(this.musicTimer);
+      this.musicStartTimer = null;
+      this.musicTimer = null;
+      const ctx = this.ctx;
+      const bus = this.musicBus;
+      const reverb = this.musicReverb;
+      const conv = this.musicConv;
+      const nodes = this.musicNodes.slice();
+      this.musicBus = null;
+      this.musicReverb = null;
+      this.musicConv = null;
+      this.musicNodes = [];
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      if (bus) {
+        bus.gain.cancelScheduledValues(now);
+        bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
+        bus.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+      }
+      nodes.forEach((node) => {
+        try { if (node.stop) node.stop(now + 0.75); } catch (e) {}
+      });
+      setTimeout(() => {
+        nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
+        if (bus) { try { bus.disconnect(); } catch (e) {} }
+        if (reverb) { try { reverb.disconnect(); } catch (e) {} }
+        if (conv) { try { conv.disconnect(); } catch (e) {} }
+      }, 1100);
+    }
+
+    stopMusic() {
+      this.musicRequested = false;
+      this.haltMusic();
+    }
 
     noiseBuffer() {
       if (this.noiseBufferCache) return this.noiseBufferCache;
@@ -621,6 +875,7 @@
       this.sound = getSound();
       this.soundCues = 0;
       this.sound.resume(); // show() is normally called from a user gesture
+      this.sound.startMusic();
       this.build(opts.text || "Drawing your card");
       this.loop();
     }
@@ -982,6 +1237,7 @@
 
     async destroy() {
       this.running = false;
+      this.sound.stopMusic();
       this.root.classList.add("is-hidden");
       await sleep(500);
       if (this.fx) this.fx.stop();
