@@ -182,11 +182,14 @@
 
     .cards {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 18px;
     }
 
     .reading-card {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      align-items: start;
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: 16px;
@@ -197,6 +200,8 @@
     .face {
       position: relative;
       aspect-ratio: 3 / 5;
+      margin: 18px 0 18px 18px;
+      border-radius: 8px;
       overflow: hidden;
       background: #111327;
     }
@@ -211,21 +216,6 @@
 
     .reading-card.reversed .face img { transform: rotate(180deg); }
 
-    .badge {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      padding: 5px 9px;
-      border: 1px solid rgba(225,195,116,.45);
-      border-radius: 999px;
-      color: var(--gold);
-      background: rgba(7, 8, 17, .76);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      backdrop-filter: blur(6px);
-    }
 
     .card-copy { padding: 18px 18px 20px; }
 
@@ -294,15 +284,14 @@
       .draw-panel { padding: 18px; }
       .input-row { flex-direction: column; }
       button { width: 100%; }
-      .cards { grid-template-columns: 1fr; }
-      .reading-card { display: grid; grid-template-columns: 130px 1fr; }
-      .face { aspect-ratio: 3 / 5; }
+      .reading-card { grid-template-columns: 72px 1fr; }
+      .face { margin: 14px 0 14px 14px; }
       .card-copy { padding: 16px; }
       .roast { font-size: 14px; }
     }
 
     @media (max-width: 420px) {
-      .reading-card { grid-template-columns: 104px 1fr; }
+      .reading-card { grid-template-columns: 64px 1fr; }
       h1 { font-size: 40px; }
     }
   </style>
@@ -325,7 +314,7 @@
           <div class="input-row">
             <input id="github-id" name="github_id" type="text" autocomplete="off"
                    spellcheck="false" placeholder="octocat or github.com/octocat"
-                   value="billtxsong-lang" required>
+                   required>
             <button id="draw-button" type="submit">Draw the cards</button>
           </div>
           <p class="hint">Public data only. No login, no OAuth, no repo access.</p>
@@ -427,10 +416,7 @@
           img.src = cardFace(card.card_id);
           img.alt = `${meta.name_en || "Tarot card"} ${card.is_upright ? "upright" : "reversed"}`;
           img.loading = "lazy";
-          const badge = document.createElement("span");
-          badge.className = "badge";
-          badge.textContent = card.is_upright ? "Upright" : "Reversed";
-          face.append(img, badge);
+          face.append(img);
 
           const copy = document.createElement("div");
           copy.className = "card-copy";
@@ -442,10 +428,12 @@
           const keyword = document.createElement("p");
           keyword.className = "keyword";
           const orientation = card.is_upright ? "upright" : "reversed";
-          keyword.textContent = meta[orientation]?.keyword || orientation;
+          const word = meta[orientation]?.keyword || "";
+          keyword.textContent = card.is_upright ? word : ["Reversed", word].filter(Boolean).join(" · ");
           const roast = document.createElement("p");
           roast.className = "roast";
-          roast.textContent = card.roast;
+          // The API repeats "The Magician (upright):" at the start; the card title already says it.
+          roast.textContent = String(card.roast || "").replace(/^[^:]{2,40}\((upright|reversed)\)\s*[:：]\s*/i, "");
           copy.append(slot, title, keyword, roast);
 
           article.append(face, copy);
@@ -486,7 +474,9 @@
             signal: controller.signal
           });
 
-          const data = await response.json().catch(() => ({ error: "Invalid JSON from the server." }));
+          const data = await response.json().catch(() => ({
+            error: "The tarot server is not responding. api/tarot.php needs a PHP server (see README)."
+          }));
           if (!response.ok || data.error) {
             throw new Error(data.error || `The reading failed (HTTP ${response.status}).`);
           }
