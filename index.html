@@ -6,7 +6,7 @@
   <title>GitHub Tarot | Song Tianxiang</title>
   <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
   <meta name="theme-color" content="#0b0d1a">
-  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=6">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=7">
   <style>
     :root {
       --bg: #080a14;
@@ -395,6 +395,7 @@
 </head>
 <body>
   <div class="page-backdrop" aria-hidden="true"></div>
+  <button id="sound-toggle" class="tarot-loader__sound" type="button" hidden></button>
   <div class="shell">
     <header class="intro">
       <p class="eyebrow intro-step" style="--d: .15s">WICS Vibe Son · GitHub Tarot</p>
@@ -450,7 +451,7 @@
     </footer>
   </div>
 
-  <script src="tarot-loading/tarot-loading.js?v=6"></script>
+  <script src="tarot-loading/tarot-loading.js?v=7"></script>
   <script>
     (() => {
       "use strict";
@@ -482,6 +483,33 @@
         document.body.classList.add("intro-in");
       }
       playIntro();
+
+      // Ambient occult sound bed for the whole visit, with one on/off switch shared with the loader.
+      const sound = TarotLoader.sound;
+      const soundButton = document.getElementById("sound-toggle");
+      function syncSoundButton() {
+        soundButton.textContent = sound.enabled ? "Sound on" : "Sound off";
+        soundButton.setAttribute("aria-pressed", String(sound.enabled));
+        soundButton.setAttribute("aria-label", sound.enabled ? "Mute sound" : "Turn sound on");
+      }
+      if (sound.supported) {
+        soundButton.hidden = false;
+        syncSoundButton();
+        window.addEventListener("tarot-sound", syncSoundButton);
+        soundButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (sound.toggle()) { sound.startMusic(); sound.click(); }
+        });
+        // Browsers only allow sound after the visitor's first click or key press.
+        const startBed = () => {
+          window.removeEventListener("pointerdown", startBed);
+          window.removeEventListener("keydown", startBed);
+          if (sound.enabled) sound.startMusic();
+        };
+        window.addEventListener("pointerdown", startBed);
+        window.addEventListener("keydown", startBed);
+      }
+
       // On desktop, put the cursor in the box once the bar has appeared (not on phones: no surprise keyboard).
       if (canHover) setTimeout(() => input.focus({ preventScroll: true }), 2600);
 

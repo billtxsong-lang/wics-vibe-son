@@ -341,7 +341,10 @@
 
 
   // -------------------------------------------------------------------------
-  // Sound design: synthesized paper cards and chimes, no audio files needed.
+  // Sound design, all synthesized (no audio files):
+  //  - an ambient occult bed that plays throughout: breathing drone, faint choir,
+  //    drifting wind, airy shimmer and an occasional low singing bowl;
+  //  - card sounds made of "paper" only: riffle, slide, flick and landing — no chimes.
   // -------------------------------------------------------------------------
   let sharedSound = null;
 
@@ -423,6 +426,7 @@
     setEnabled(on) {
       this.enabled = !!on;
       try { localStorage.setItem("tarot-sound", this.enabled ? "on" : "off"); } catch (e) {}
+      window.dispatchEvent(new CustomEvent("tarot-sound", { detail: { enabled: this.enabled } }));
       if (this.enabled) {
         this.resume();
         if (this.ctx && this.master) {
@@ -481,132 +485,175 @@
       return this.musicBus;
     }
 
-    musicBell(freq, delay = 0, gain = 0.02, pan = 0) {
+    // Where a one-off sound goes: into the reverberant music bus, or dry to the master.
+    out(pan = 0, wet = false) {
+      return wet && this.musicBus ? this.musicOut(pan) : this.pan(pan);
+    }
+
+    // Singing bowl: inharmonic partials, each a slightly detuned pair so it slowly beats.
+    bowl(freq, { delay = 0, gain = 0.03, pan = 0, decay = 7, wet = true } = {}) {
+      const ctx = this.active();
+      if (!ctx) return;
+      const t = ctx.currentTime + Math.max(0.002, delay);
+      const out = this.out(pan, wet);
+      [[1, 1], [2.71, 0.38], [5.12, 0.12]].forEach(([mult, level]) => {
+        [-0.35, 0.35].forEach((beat) => {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = freq * mult + beat * mult;
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t);
+          env.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * level * 0.5), t + 0.03);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + decay / mult ** 0.35);
+          osc.connect(env);
+          env.connect(out);
+          osc.start(t);
+          osc.stop(t + decay + 0.1);
+        });
+      });
+      // the soft felt mallet
+      this.noiseHit({ delay, duration: 0.03, freq: 600, q: 0.7, gain: gain * 0.35, pan, type: "lowpass" });
+    }
+
+    // A breath of wind that rises and falls (used now and then in the bed).
+    whisper(delay = 0) {
       const ctx = this.active();
       if (!ctx || !this.musicBus) return;
       const t = ctx.currentTime + Math.max(0.002, delay);
-      const out = this.musicOut(pan);
-      [[1, 1], [2.01, 0.26], [3.98, 0.1]].forEach(([mult, level]) => {
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = freq * mult;
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * level), t + 0.012);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
-        osc.connect(env);
-        env.connect(out);
-        osc.start(t);
-        osc.stop(t + 2.9);
-      });
-    }
-
-    musicChord() {
-      const ctx = this.active();
-      if (!ctx || !this.musicBus) return;
-      const chords = [
-        [146.83, 174.61, 220.00],
-        [116.54, 146.83, 174.61],
-        [110.00, 130.81, 164.81],
-        [146.83, 185.00, 220.00],
-      ];
-      const chord = chords[Math.floor(Math.random() * chords.length)];
-      const t = ctx.currentTime + 0.05;
-      chord.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        osc.type = "triangle";
-        osc.frequency.value = freq;
-        osc.detune.value = (Math.random() - 0.5) * 7;
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.linearRampToValueAtTime(0.008, t + 3.2);
-        env.gain.linearRampToValueAtTime(0.0001, t + 8.4);
-        const out = this.musicOut((i - 1) * 0.28);
-        osc.connect(env);
-        env.connect(out);
-        osc.start(t);
-        osc.stop(t + 8.5);
-      });
-    }
-
-    musicThump(delay = 0) {
-      const ctx = this.active();
-      if (!ctx || !this.musicBus) return;
-      const t = ctx.currentTime + Math.max(0.002, delay);
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(64, t);
-      osc.frequency.exponentialRampToValueAtTime(31, t + 0.75);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer();
+      src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 2.2;
+      f.frequency.setValueAtTime(420, t);
+      f.frequency.exponentialRampToValueAtTime(1300, t + 2.6);
+      f.frequency.exponentialRampToValueAtTime(500, t + 5);
       const env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(0.024, t + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
-      osc.connect(env);
-      env.connect(this.musicOut(0));
-      osc.start(t);
-      osc.stop(t + 1.2);
+      env.gain.linearRampToValueAtTime(0.014, t + 2.4);
+      env.gain.linearRampToValueAtTime(0.0001, t + 5);
+      src.connect(f);
+      f.connect(env);
+      env.connect(this.musicOut((Math.random() - 0.5) * 1.2));
+      src.start(t);
+      src.stop(t + 5.1);
     }
 
+    // Continuous layers: drone, choir, wind and air. Kept in musicNodes so they can be stopped.
     startDrone(ctx) {
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 260;
-      filter.Q.value = 0.6;
+      const nodes = [];
+      const lfo = (rate, depth, target) => {
+        const o = ctx.createOscillator();
+        o.frequency.value = rate;
+        const g = ctx.createGain();
+        g.gain.value = depth;
+        o.connect(g);
+        g.connect(target);
+        o.start();
+        nodes.push(o, g);
+      };
+
+      // Deep drone on D with its open fifth, breathing through a slowly moving filter.
+      const droneFilter = ctx.createBiquadFilter();
+      droneFilter.type = "lowpass";
+      droneFilter.frequency.value = 230;
+      droneFilter.Q.value = 0.7;
       const droneGain = ctx.createGain();
       droneGain.gain.value = 0.06;
-      filter.connect(droneGain);
+      droneFilter.connect(droneGain);
       droneGain.connect(this.musicBus);
-      const nodes = [filter, droneGain];
+      nodes.push(droneFilter, droneGain);
+      [[36.71, "sine", 0.55, 0], [73.42, "sine", 0.38, -3], [73.42, "triangle", 0.1, 4], [110, "sine", 0.16, 2]]
+        .forEach(([freq, type, level, detune]) => {
+          const osc = ctx.createOscillator();
+          osc.type = type;
+          osc.frequency.value = freq;
+          osc.detune.value = detune;
+          const g = ctx.createGain();
+          g.gain.value = level;
+          osc.connect(g);
+          g.connect(droneFilter);
+          osc.start();
+          nodes.push(osc, g);
+        });
+      lfo(0.035, 70, droneFilter.frequency);
+      lfo(0.07, 0.015, droneGain.gain);
 
-      [[55, "sine", 0.5, -4], [82.41, "sine", 0.26, 5], [110, "triangle", 0.18, 0]].forEach(([freq, type, level, detune]) => {
+      // Faint choir: an open D–A–C–E chord through an "ah" vowel filter, each voice swelling on its own.
+      const vowel = ctx.createBiquadFilter();
+      vowel.type = "bandpass";
+      vowel.frequency.value = 820;
+      vowel.Q.value = 3.5;
+      const choirTone = ctx.createBiquadFilter();
+      choirTone.type = "lowpass";
+      choirTone.frequency.value = 1500;
+      vowel.connect(choirTone);
+      choirTone.connect(this.musicBus);
+      nodes.push(vowel, choirTone);
+      [[146.83, -0.4], [220, 0.3], [261.63, -0.15], [329.63, 0.45]].forEach(([freq, pan], i) => {
         const osc = ctx.createOscillator();
-        osc.type = type;
+        osc.type = "sawtooth";
         osc.frequency.value = freq;
-        osc.detune.value = detune;
+        osc.detune.value = (Math.random() - 0.5) * 10;
+        lfo(4.2 + i * 0.3, 3, osc.detune); // slight vocal vibrato
         const g = ctx.createGain();
-        g.gain.value = level;
+        g.gain.value = 0.012;
+        lfo(0.045 + i * 0.017, 0.011, g.gain); // slow independent swells
+        const out = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         osc.connect(g);
-        g.connect(filter);
+        if (out) { out.pan.value = pan; g.connect(out); out.connect(vowel); nodes.push(out); } else g.connect(vowel);
         osc.start();
         nodes.push(osc, g);
       });
 
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.055;
-      const lfoGain = ctx.createGain();
-      lfoGain.gain.value = 90;
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-      lfo.start();
-      nodes.push(lfo, lfoGain);
-
+      // Wind drifting between low and mid.
       const wind = ctx.createBufferSource();
       wind.buffer = this.noiseBuffer();
       wind.loop = true;
       const windFilter = ctx.createBiquadFilter();
       windFilter.type = "bandpass";
       windFilter.frequency.value = 620;
-      windFilter.Q.value = 0.55;
+      windFilter.Q.value = 0.9;
       const windGain = ctx.createGain();
-      windGain.gain.value = 0.009;
+      windGain.gain.value = 0.011;
       wind.connect(windFilter);
       windFilter.connect(windGain);
       windGain.connect(this.musicBus);
       wind.start();
+      lfo(0.04, 280, windFilter.frequency);
+      lfo(0.06, 0.006, windGain.gain);
       nodes.push(wind, windFilter, windGain);
+
+      // Thin high air, barely there.
+      const air = ctx.createBufferSource();
+      air.buffer = this.noiseBuffer();
+      air.loop = true;
+      const airFilter = ctx.createBiquadFilter();
+      airFilter.type = "highpass";
+      airFilter.frequency.value = 7000;
+      const airGain = ctx.createGain();
+      airGain.gain.value = 0.0025;
+      air.connect(airFilter);
+      airFilter.connect(airGain);
+      airGain.connect(this.musicBus);
+      air.start(0, 0.7);
+      lfo(0.1, 0.0018, airGain.gain);
+      nodes.push(air, airFilter, airGain);
 
       this.musicNodes.push(...nodes);
     }
 
+    // Now and then: a low singing bowl, sometimes with a breath of wind.
     musicPhrase() {
       if (!this.musicStarted || !this.enabled) return;
       this.musicPhraseCount++;
-      const scale = [146.83, 174.61, 196.00, 220.00, 233.08, 261.63, 293.66, 329.63, 349.23, 440.00, 523.25];
-      const note = scale[Math.floor(Math.random() * scale.length)];
-      this.musicBell(note, 0.03, 0.019, -0.3 + Math.random() * 0.6);
-      if (Math.random() < 0.55) this.musicBell(note * 1.5, 0.52, 0.012, 0.3 - Math.random() * 0.6);
-      if (Math.random() < 0.4) this.musicThump(0.1);
-      if (this.musicPhraseCount % 2 === 1) this.musicChord();
+      const roots = [73.42, 110, 98, 146.83]; // D2, A2, G2, D3
+      this.bowl(roots[Math.floor(Math.random() * roots.length)], {
+        gain: 0.022 + Math.random() * 0.01, pan: (Math.random() - 0.5) * 0.8, decay: 8,
+      });
+      if (this.musicPhraseCount % 3 === 0) this.whisper(1.5);
+      this.musicTimer = setTimeout(() => this.musicPhrase(), 8000 + Math.random() * 7000);
     }
 
     beginMusic() {
@@ -618,11 +665,10 @@
       const now = ctx.currentTime;
       this.musicBus.gain.cancelScheduledValues(now);
       this.musicBus.gain.setValueAtTime(0.0001, now);
-      this.musicBus.gain.exponentialRampToValueAtTime(0.62, now + 2.4);
+      this.musicBus.gain.exponentialRampToValueAtTime(0.62, now + 4);
       this.startDrone(ctx);
       this.musicPhraseCount = 0;
-      this.musicStartTimer = setTimeout(() => this.musicPhrase(), 900);
-      this.musicTimer = setInterval(() => this.musicPhrase(), 4200);
+      this.musicStartTimer = setTimeout(() => this.musicPhrase(), 2500);
     }
 
     startMusic() {
@@ -642,7 +688,7 @@
     haltMusic() {
       this.musicStarted = false;
       clearTimeout(this.musicStartTimer);
-      clearInterval(this.musicTimer);
+      clearTimeout(this.musicTimer);
       this.musicStartTimer = null;
       this.musicTimer = null;
       const ctx = this.ctx;
@@ -738,73 +784,80 @@
       osc.stop(t + duration + 0.04);
     }
 
+    // Riffle shuffle: a fast, accelerating flutter of card edges over a soft swish.
     riffle(round = 0, strength = 1) {
       const ctx = this.active();
       if (!ctx) return;
-      const hits = strength > 0.6 ? 9 : 5;
-      for (let i = 0; i < hits; i++) {
+      const n = strength > 0.6 ? 16 : 9;
+      for (let i = 0; i < n; i++) {
+        const x = i / n;
         this.noiseHit({
-          delay: 0.02 + Math.random() * 0.42,
-          duration: 0.025 + Math.random() * 0.035,
-          freq: 1100 + Math.random() * 2100,
-          q: 1.1,
-          gain: (0.012 + Math.random() * 0.018) * strength,
-          pan: (Math.random() * 2 - 1) * 0.72,
+          delay: 0.03 + 0.36 * (1 - Math.pow(1 - x, 1.7)),
+          duration: 0.012 + Math.random() * 0.012,
+          freq: 2600 + Math.random() * 2200,
+          q: 1.6,
+          gain: (0.02 + Math.random() * 0.016) * strength,
+          pan: (i % 2 ? 1 : -1) * (0.25 + Math.random() * 0.25),
         });
       }
-      this.noiseHit({ delay: 0.08, duration: 0.42, freq: 480, q: 0.7, gain: 0.018 * strength, pan: -0.2, sweep: 1300, type: "lowpass" });
-      this.tone({ delay: 0.02, freq: 150, slide: 95, duration: 0.35, gain: 0.008 * strength, type: "triangle" });
+      this.noiseHit({ delay: 0.02, duration: 0.42, freq: 1100, q: 0.6, gain: 0.012 * strength, sweep: 2600, type: "lowpass" });
+      // the deck squaring up on the table
+      this.noiseHit({ delay: 0.44, duration: 0.05, freq: 1600, q: 0.7, gain: 0.028 * strength });
+      this.tone({ delay: 0.44, freq: 110, slide: 70, duration: 0.07, gain: 0.014 * strength });
     }
 
+    // Spreading the fan: cards sliding across cloth.
     fan() {
-      this.noiseHit({ delay: 0.02, duration: 0.45, freq: 380, q: 0.6, gain: 0.028, pan: -0.3, sweep: 2100 });
-      this.noiseHit({ delay: 0.16, duration: 0.36, freq: 2400, q: 0.7, gain: 0.018, pan: 0.35, sweep: 700 });
-      this.tone({ delay: 0.04, freq: 220, slide: 330, duration: 0.45, gain: 0.009, type: "sine" });
+      this.noiseHit({ delay: 0.02, duration: 0.55, freq: 900, q: 0.7, gain: 0.022, pan: -0.35, sweep: 3000 });
+      this.noiseHit({ delay: 0.12, duration: 0.45, freq: 1400, q: 0.9, gain: 0.014, pan: 0.35, sweep: 3400 });
+      for (let i = 0; i < 6; i++) {
+        this.noiseHit({ delay: 0.06 + i * 0.07, duration: 0.012, freq: 3000 + Math.random() * 1500, q: 1.5, gain: 0.008, pan: -0.5 + i * 0.2 });
+      }
     }
 
+    // Cards drawn from the fan: a slide, then a low singing bowl.
     select(count = 3) {
       const ctx = this.active();
       if (!ctx) return;
-      this.tone({ delay: 0.02, freq: 92, slide: 58, duration: 0.55, gain: 0.045, type: "sine" });
-      this.noiseHit({ delay: 0.06, duration: 0.5, freq: 700, q: 0.8, gain: 0.022, pan: 0, sweep: 2800 });
-      const notes = [392, 523.25, 659.25, 783.99];
-      for (let i = 0; i < Math.min(4, count + 1); i++) {
-        this.tone({ delay: 0.13 + i * 0.065, freq: notes[i], duration: 0.6, gain: 0.015, pan: (i - 1.5) * 0.22, type: "triangle" });
-      }
+      this.noiseHit({ delay: 0.02, duration: 0.28, freq: 1500, q: 0.8, gain: 0.022, sweep: 3800 });
+      this.bowl(73.42, { delay: 0.12, gain: 0.034, decay: 6 });
     }
 
+    // Turning a card over: edge flick, the air of the turn, a little paper flutter,
+    // then the card landing softly on cloth. Reversed cards land a little duller.
     flip(target, index = 0) {
       const ctx = this.active();
       if (!ctx) return;
       const reversed = !target.upright;
-      const notes = reversed ? [329.63, 392, 440, 523.25, 587.33] : [523.25, 659.25, 783.99, 987.77, 1046.5];
-      const note = notes[(target.id + index) % notes.length];
-      const pan = (index - 1) * 0.24;
-      this.noiseHit({ delay: 0.015, duration: 0.085, freq: 2300, q: 0.9, gain: 0.055, pan });
-      this.tone({ delay: 0.015, freq: 155, slide: 82, duration: 0.14, gain: 0.038, type: "sine", pan });
-      this.noiseHit({ delay: 0.28, duration: 0.13, freq: 4200, q: 1.4, gain: 0.028, pan });
-      this.tone({ delay: 0.29, freq: note, duration: 0.95, gain: 0.026, pan, type: "triangle" });
-      this.tone({ delay: 0.33, freq: note * 1.5, duration: 0.85, gain: 0.014, pan: -pan, type: "sine" });
-      if (reversed) this.tone({ delay: 0.4, freq: note * 0.5, duration: 1.1, gain: 0.012, pan, type: "sine" });
+      const pan = (index - 1) * 0.3;
+      this.noiseHit({ delay: 0.005, duration: 0.018, freq: 3800, q: 2, gain: 0.045, pan });
+      this.noiseHit({ delay: 0.03, duration: 0.26, freq: 1100, q: 0.8, gain: 0.03, pan, sweep: 3400 });
+      for (let k = 0; k < 3; k++) {
+        this.noiseHit({ delay: 0.12 + k * 0.05, duration: 0.015, freq: 2800 + Math.random() * 1200, q: 1.5, gain: 0.012, pan });
+      }
+      this.noiseHit({ delay: 0.6, duration: 0.06, freq: reversed ? 900 : 1400, q: 0.6, gain: 0.05, pan });
+      this.tone({ delay: 0.6, freq: 95, slide: 60, duration: 0.09, gain: 0.02, pan });
+      if (reversed) this.bowl(55, { delay: 0.7, gain: 0.014, decay: 5, pan });
     }
 
+    // All cards revealed: two low bowls and a rising breath.
     complete() {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((note, i) => {
-        this.tone({ delay: 0.05 + i * 0.12, freq: note, duration: 1.25, gain: 0.018, pan: (i - 1.5) * 0.18, type: "triangle" });
-      });
-      this.noiseHit({ delay: 0.08, duration: 0.9, freq: 2600, q: 1.2, gain: 0.012, pan: 0, sweep: 700 });
+      this.bowl(146.83, { delay: 0.05, gain: 0.03, decay: 9, pan: -0.2 });
+      this.bowl(110, { delay: 0.35, gain: 0.024, decay: 9, pan: 0.2 });
+      this.noiseHit({ delay: 0.1, duration: 1.6, freq: 500, q: 1.4, gain: 0.012, sweep: 1200 });
     }
 
+    // Something went wrong: an uneasy pair of low bowls.
     error() {
-      this.tone({ delay: 0.02, freq: 330, slide: 180, duration: 0.42, gain: 0.035, type: "triangle" });
-      this.tone({ delay: 0.2, freq: 220, slide: 110, duration: 0.6, gain: 0.026, type: "sine" });
-      this.noiseHit({ delay: 0.04, duration: 0.3, freq: 900, q: 0.6, gain: 0.02, pan: 0, sweep: 300 });
+      this.bowl(77.78, { delay: 0.02, gain: 0.03, decay: 5 });
+      this.bowl(110, { delay: 0.25, gain: 0.02, decay: 5 });
+      this.noiseHit({ delay: 0.04, duration: 0.5, freq: 900, q: 0.6, gain: 0.014, sweep: 300 });
     }
 
+    // Buttons: a soft paper tick.
     click() {
-      this.noiseHit({ delay: 0.005, duration: 0.045, freq: 2600, q: 1.2, gain: 0.026, pan: 0 });
-      this.tone({ delay: 0.005, freq: 740, slide: 920, duration: 0.08, gain: 0.014, type: "sine" });
+      this.noiseHit({ delay: 0.005, duration: 0.02, freq: 3200, q: 1.4, gain: 0.025 });
+      this.noiseHit({ delay: 0.01, duration: 0.04, freq: 900, q: 0.7, gain: 0.012, type: "lowpass" });
     }
   }
 
@@ -1237,7 +1290,6 @@
 
     async destroy() {
       this.running = false;
-      this.sound.stopMusic();
       this.root.classList.add("is-hidden");
       await sleep(500);
       if (this.fx) this.fx.stop();
