@@ -7,7 +7,7 @@
   <meta name="author" content="Song Tianxiang, Li Xinrui">
   <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
   <meta name="theme-color" content="#0b0d1a">
-  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=7">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=8">
   <style>
     :root {
       --bg: #080a14;
@@ -452,7 +452,7 @@
     </footer>
   </div>
 
-  <script src="tarot-loading/tarot-loading.js?v=7"></script>
+  <script src="tarot-loading/tarot-loading.js?v=8"></script>
   <script>
     (() => {
       "use strict";
@@ -635,12 +635,15 @@
         backdrop.classList.add("is-reading");
         scene.setMood(null);
         requestAnimationFrame(() => cardsEl.classList.add("is-shown"));
+        // Solo violin for the reveal: Bach, Allemanda from Partita No. 2 in D minor (CC0 recording).
+        TarotLoader.sound.playViolin("assets/audio/bach-allemanda-bwv1004.mp3");
         await TarotLoader.hide();
         setTimeout(() => cardsEl.classList.add("is-awake"), 500); // cards start to glow
       }
 
       function closeReading() {
         openCard(null);
+        TarotLoader.sound.stopViolin(2);
         backdrop.classList.remove("is-reading");
         result.hidden = true;
         document.body.classList.remove("is-reading");

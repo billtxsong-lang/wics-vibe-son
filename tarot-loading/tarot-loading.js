@@ -362,6 +362,7 @@
       this.musicTimer = null;
       this.musicStartTimer = null;
       this.musicPhraseCount = 0;
+      this.violin = null;
       this.enabled = true;
       try { this.enabled = localStorage.getItem("tarot-sound") !== "off"; } catch (e) {}
       if (this.supported) {
@@ -437,6 +438,7 @@
       } else if (this.ctx && this.master) {
         this.master.gain.cancelScheduledValues(this.ctx.currentTime);
         this.master.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+        this.stopViolin(0.2);
         this.haltMusic();
       }
       return this.enabled;
@@ -782,6 +784,55 @@
       env.connect(this.pan(pan));
       osc.start(t);
       osc.stop(t + duration + 0.04);
+    }
+
+    // A recorded solo violin over the bed (used on the reading page). Fades in slowly,
+    // pulls the bed down to make room, plays once, then fades out and lets the bed return.
+    playViolin(url, { level = 1.15, fadeIn = 4, duck = 0.3 } = {}) {
+      const ctx = this.active();
+      if (!ctx || this.violin) return;
+      const el = new Audio(url);
+      el.preload = "auto";
+      let source;
+      try { source = ctx.createMediaElementSource(el); } catch (e) { return; }
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      source.connect(gain);
+      gain.connect(this.master);
+      if (this.musicReverb) gain.connect(this.musicReverb); // a little of the same hall
+      const v = { el, source, gain };
+      this.violin = v;
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + fadeIn);
+      this.duckMusic(duck, 3);
+      el.addEventListener("ended", () => this.stopViolin(0.1));
+      el.play().catch(() => this.stopViolin(0.1));
+    }
+
+    stopViolin(fade = 1.5) {
+      const v = this.violin;
+      if (!v) return;
+      this.violin = null;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+      v.gain.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+      this.duckMusic(1, Math.max(2, fade * 1.5));
+      setTimeout(() => {
+        v.el.pause();
+        try { v.source.disconnect(); v.gain.disconnect(); } catch (e) {}
+      }, fade * 1000 + 100);
+    }
+
+    // Lower (or restore, with 1) the ambient bed relative to its normal level.
+    duckMusic(amount, seconds) {
+      if (!this.ctx || !this.musicBus) return;
+      const g = this.musicBus.gain, now = this.ctx.currentTime;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.exponentialRampToValueAtTime(Math.max(0.0001, 0.62 * amount), now + seconds);
     }
 
     // Riffle shuffle: a fast, accelerating flutter of card edges over a soft swish.
