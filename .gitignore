@@ -1,0 +1,8 @@
+# Local secrets
+api/config.php
+
+# Runtime cache
+cache/
+
+# macOS
+.DS_Store
