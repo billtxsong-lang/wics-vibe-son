@@ -1,5 +1,7 @@
 # wics-vibe-son
 
+Built by Song Tianxiang and Li Xinrui.
+
 ## Tarot Card-Draw Loading Animation (`tarot-loading`)
 
 A loading screen for the reading. While the data loads, the deck keeps **shuffling and spreading into a fan**. When the result arrives, **exactly the cards the data decided** are dealt face down — nothing on screen is chosen at random — and the user **taps each card to turn it over** (click, tap, or Enter/Space). Reversed cards land upside down, and each card shows its position, number and name.
