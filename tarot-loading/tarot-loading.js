@@ -74,6 +74,8 @@
   const scriptSrc = document.currentScript && document.currentScript.src;
   const DEFAULT_BASE = scriptSrc ? new URL("../assets/tarot/", scriptSrc).href : "assets/tarot/";
   const DEFAULT_FACES = scriptSrc ? new URL("../assets/cards/", scriptSrc).href : "assets/cards/";
+  // Version query bypasses stale CDN 404/image caches when the back changes.
+  const CARD_BACK_FILE = "back.png?v=3";
   const DECK_SIZE = 9;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const pad = (n) => String(n).padStart(2, "0");
@@ -395,7 +397,7 @@
         const el = document.createElement("div");
         el.className = "tarot-card";
         el.innerHTML =
-          '<div class="tarot-card__face tarot-card__back"><img alt="" src="' + this.base + 'back.png"></div>' +
+          '<div class="tarot-card__face tarot-card__back"><img alt="" src="' + this.base + CARD_BACK_FILE + '"></div>' +
           '<div class="tarot-card__face tarot-card__front"><img alt=""></div>';
         stage.appendChild(el);
         const card = { el, img: el.querySelector(".tarot-card__front img"), s: { x: 0, y: 0, rot: 0, ry: 0, sc: 1 } };
