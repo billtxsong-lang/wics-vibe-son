@@ -27,6 +27,18 @@
 }
 .tarot-loader.is-hidden { opacity: 0; pointer-events: none; }
 
+/* Any element with the starry background (the loader, or the reading page behind it). */
+.tarot-scene {
+  background: radial-gradient(ellipse at center, var(--bg1) 0%, var(--bg2) 60%, #050612 100%);
+  transition: opacity 0.5s ease, --bg1 1.6s ease, --bg2 1.6s ease, --neb1 1.6s ease, --neb2 1.6s ease, --neb3 1.6s ease, --accent 1.2s ease;
+  overflow: hidden;
+}
+.tarot-scene.is-reading .tarot-fx-rays {
+  opacity: 0.55;
+  transform: translate(-50%, -50%) scale(1);
+  animation: tarot-rays 70s linear infinite;
+}
+
 .tarot-loader__stage {
   position: relative;
   width: calc(var(--card-w) * 3.2);
@@ -126,14 +138,14 @@
 
 /* ---------- Decorative effects ---------- */
 
-.tarot-loader > * { position: relative; z-index: 3; }
-.tarot-loader > .tarot-loader__star,
-.tarot-loader > .tarot-fx-nebula,
-.tarot-loader > .tarot-fx-circle,
-.tarot-loader > .tarot-fx-canvas,
-.tarot-loader > .tarot-fx-rays,
-.tarot-loader > .tarot-fx-ring,
-.tarot-loader > .tarot-fx-flash { position: absolute; }
+.tarot-scene > * { position: relative; z-index: 3; }
+.tarot-scene > .tarot-loader__star,
+.tarot-scene > .tarot-fx-nebula,
+.tarot-scene > .tarot-fx-circle,
+.tarot-scene > .tarot-fx-canvas,
+.tarot-scene > .tarot-fx-rays,
+.tarot-scene > .tarot-fx-ring,
+.tarot-scene > .tarot-fx-flash { position: absolute; }
 
 /* Drifting nebula clouds */
 .tarot-fx-nebula { inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -310,15 +322,15 @@
 
 /* Card moods */
 .tarot-fx-nebula, .tarot-fx-circle svg { transition: filter 1.6s ease; }
-.tarot-loader.mood-reversed .tarot-fx-nebula { filter: saturate(0.45) brightness(0.7); }
-.tarot-loader.mood-reversed .tarot-fx-circle svg { filter: saturate(0.4) brightness(0.8); }
-.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--outer { animation-duration: 24s; }
-.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--mid { animation-duration: 14s; }
-.tarot-loader[data-mood="spin"] .tarot-fx-circle .ring--inner { animation-duration: 7s; }
-.tarot-loader[data-mood="rays"] .tarot-fx-rays {
+.tarot-scene.mood-reversed .tarot-fx-nebula { filter: saturate(0.45) brightness(0.7); }
+.tarot-scene.mood-reversed .tarot-fx-circle svg { filter: saturate(0.4) brightness(0.8); }
+.tarot-scene[data-mood="spin"] .tarot-fx-circle .ring--outer { animation-duration: 24s; }
+.tarot-scene[data-mood="spin"] .tarot-fx-circle .ring--mid { animation-duration: 14s; }
+.tarot-scene[data-mood="spin"] .tarot-fx-circle .ring--inner { animation-duration: 7s; }
+.tarot-scene[data-mood="rays"] .tarot-fx-rays {
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 34%, transparent) 0deg 5deg, transparent 5deg 13deg);
 }
-.tarot-loader[data-mood="rays"] .tarot-fx-nebula i { opacity: 0.5; }
+.tarot-scene[data-mood="rays"] .tarot-fx-nebula i { opacity: 0.5; }
 
 /* "Read your cards" button after the last card */
 .tarot-loader > .tarot-loader__continue {

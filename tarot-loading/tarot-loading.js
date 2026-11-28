@@ -559,6 +559,54 @@
     return sharedSound;
   }
 
+  // Background layers shared by the loader and the reading page:
+  // twinkling stars, nebula clouds, zodiac magic circle, particle canvas, light rays.
+  function buildBackdrop(root) {
+    root.classList.add("tarot-scene");
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement("span");
+      s.className = "tarot-loader__star";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 100 + "%";
+      s.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+      frag.appendChild(s);
+    }
+    const nebula = document.createElement("div");
+    nebula.className = "tarot-fx-nebula";
+    nebula.innerHTML = "<i></i><i></i><i></i>";
+    const circle = document.createElement("div");
+    circle.className = "tarot-fx-circle";
+    circle.innerHTML = magicCircleSVG();
+    const canvas = document.createElement("canvas");
+    canvas.className = "tarot-fx-canvas";
+    const rays = document.createElement("div");
+    rays.className = "tarot-fx-rays";
+    frag.append(nebula, circle, canvas, rays);
+    root.prepend(frag);
+    return { circle, canvas, rays };
+  }
+
+  // Set a scene's colours and effects to a card's mood; `null` restores the default sky.
+  function setSceneMood(root, fx, target) {
+    const st = root.style;
+    if (!target) {
+      ["--bg1", "--bg2", "--neb1", "--neb2", "--neb3", "--accent"].forEach((v) => st.removeProperty(v));
+      root.dataset.mood = "";
+      root.classList.remove("mood-reversed");
+      if (fx) fx.setMood({ hue: 45, sat: 80, fx: null });
+      return;
+    }
+    const m = MOODS[target.id];
+    st.setProperty("--bg1", m.bg[0]);
+    st.setProperty("--bg2", m.bg[1]);
+    m.neb.forEach((c, i) => st.setProperty("--neb" + (i + 1), c));
+    st.setProperty("--accent", m.accent);
+    root.dataset.mood = m.fx || "";
+    root.classList.toggle("mood-reversed", !target.upright);
+    if (fx) fx.setMood({ hue: m.hue, sat: target.upright ? m.sat : (m.sat ?? 80) * 0.5, fx: m.fx });
+  }
+
   class Loader {
     constructor(opts) {
       this.base = (opts.assetsBase || DEFAULT_BASE).replace(/\/?$/, "/");
@@ -583,33 +631,10 @@
       root.setAttribute("role", "status");
       root.setAttribute("aria-live", "polite");
 
-      for (let i = 0; i < 40; i++) {
-        const s = document.createElement("span");
-        s.className = "tarot-loader__star";
-        s.style.left = Math.random() * 100 + "%";
-        s.style.top = Math.random() * 100 + "%";
-        s.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
-        root.appendChild(s);
-      }
-
-      // Background layers: nebula clouds, magic circle, particle canvas, light rays.
-      const nebula = document.createElement("div");
-      nebula.className = "tarot-fx-nebula";
-      nebula.innerHTML = "<i></i><i></i><i></i>";
-      root.appendChild(nebula);
-
-      this.circle = document.createElement("div");
-      this.circle.className = "tarot-fx-circle";
-      this.circle.innerHTML = magicCircleSVG();
-      root.appendChild(this.circle);
-
-      this.canvas = document.createElement("canvas");
-      this.canvas.className = "tarot-fx-canvas";
-      root.appendChild(this.canvas);
-
-      this.rays = document.createElement("div");
-      this.rays.className = "tarot-fx-rays";
-      root.appendChild(this.rays);
+      const backdrop = buildBackdrop(root);
+      this.circle = backdrop.circle;
+      this.canvas = backdrop.canvas;
+      this.rays = backdrop.rays;
 
       const stage = document.createElement("div");
       stage.className = "tarot-loader__stage";
@@ -906,15 +931,7 @@
     // Shift the whole scene to the atmosphere of a card. Reversed cards are dimmer and greyer.
     applyMood(target) {
       if (this.moodsOff) return;
-      const m = MOODS[target.id];
-      const st = this.root.style;
-      st.setProperty("--bg1", m.bg[0]);
-      st.setProperty("--bg2", m.bg[1]);
-      m.neb.forEach((c, i) => st.setProperty("--neb" + (i + 1), c));
-      st.setProperty("--accent", m.accent);
-      this.root.dataset.mood = m.fx || "";
-      this.root.classList.toggle("mood-reversed", !target.upright);
-      if (this.fx) this.fx.setMood({ hue: m.hue, sat: target.upright ? m.sat : (m.sat ?? 80) * 0.5, fx: m.fx });
+      setSceneMood(this.root, this.fx, target);
     }
 
     setStatus(text, isPrompt) {
@@ -974,6 +991,21 @@
   }
 
   window.TarotLoader = {
+    // Draw the same starry background inside `el` (e.g. behind the reading page).
+    // Returns { setMood(card | null), destroy() }; a card is anything reveal() accepts.
+    createScene(el) {
+      const backdrop = buildBackdrop(el);
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const fx = reduced ? null : new Fx(backdrop.canvas);
+      return {
+        setMood(card) { setSceneMood(el, fx, card == null ? null : normalizeCard(card)); },
+        destroy() {
+          if (fx) fx.stop();
+          el.querySelectorAll(":scope > .tarot-loader__star, :scope > .tarot-fx-nebula, :scope > .tarot-fx-circle, :scope > .tarot-fx-canvas, :scope > .tarot-fx-rays")
+            .forEach((n) => n.remove());
+        },
+      };
+    },
     show(opts = {}) {
       if (!current) current = new Loader(opts);
       return current;

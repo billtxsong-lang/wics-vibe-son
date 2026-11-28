@@ -6,7 +6,7 @@
   <title>GitHub Tarot | Song Tianxiang</title>
   <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
   <meta name="theme-color" content="#0b0d1a">
-  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=4">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css?v=5">
   <style>
     :root {
       --bg: #080a14;
@@ -159,116 +159,212 @@
 
     .status.error { color: var(--danger); }
 
-    .result { margin-top: 30px; }
+    /* ---------- Reading view: same starry scene as the draw animation ---------- */
+    body.is-reading .shell > header,
+    body.is-reading .draw-panel,
+    body.is-reading footer { display: none; }
+    body.is-reading .shell { width: 100%; padding: 0; }
 
-    .account {
+    .reading { position: relative; min-height: 100vh; }
+    .reading-backdrop { position: fixed; inset: 0; z-index: 0; }
+    .reading-inner {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 20px;
+      gap: 26px;
+      padding: 44px 20px 56px;
+      text-align: center;
     }
+    .reading-head .eyebrow { margin-bottom: 14px; letter-spacing: .34em; }
 
+    .account { display: inline-flex; align-items: center; gap: 12px; text-align: left; }
     .avatar {
-      width: 46px;
-      height: 46px;
+      width: 40px;
+      height: 40px;
       border: 1px solid var(--line);
       border-radius: 50%;
       background: #171a2c;
       object-fit: cover;
     }
-
     .account strong { display: block; font-size: 15px; }
-    .account span { color: var(--muted); font-size: 13px; }
+    .account span { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
 
-    .cards {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
+    .spread {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: clamp(18px, 3.2vw, 44px);
     }
-
-    .reading-card {
-      display: grid;
-      grid-template-columns: 84px 1fr;
-      align-items: start;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--panel);
-      box-shadow: 0 20px 44px rgba(0,0,0,.28);
+    .spread-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      outline: none;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1), filter .5s ease;
+      transition-delay: calc(var(--i) * 140ms), calc(var(--i) * 140ms), 0s;
     }
-
-    .face {
+    .spread.is-shown .spread-card { opacity: 1; transform: none; }
+    .spread-slot { color: var(--muted); font-size: 11px; letter-spacing: .36em; text-transform: uppercase; }
+    .spread-frame {
       position: relative;
+      width: clamp(190px, 23vw, 260px);
       aspect-ratio: 3 / 5;
-      margin: 18px 0 18px 18px;
-      border-radius: 8px;
+      border-radius: 12px;
       overflow: hidden;
-      background: #111327;
+      background: #0d0f22;
+      box-shadow: 0 0 0 1px rgba(230,196,106,.45), 0 18px 40px rgba(0,0,0,.55);
+      transition: box-shadow .5s ease, transform .6s cubic-bezier(.2,.8,.2,1);
     }
-
-    .face img {
+    /* After "Read your cards": each card breathes light, inviting a hover. */
+    .spread.is-awake .spread-frame {
+      animation: spread-glow 2.8s ease-in-out infinite;
+      animation-delay: calc(var(--i) * .5s);
+    }
+    @keyframes spread-glow {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(230,196,106,.5), 0 0 14px rgba(230,196,106,.2), 0 18px 40px rgba(0,0,0,.55); }
+      50% { box-shadow: 0 0 0 1px rgba(255,241,200,.95), 0 0 48px rgba(246,214,140,.6), 0 18px 40px rgba(0,0,0,.55); }
+    }
+    .spread-face {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
-      transform-origin: center;
+      transition: filter .6s ease, transform .9s cubic-bezier(.2,.8,.2,1);
     }
+    .spread-card.reversed .spread-face { transform: rotate(180deg); }
 
-    .reading-card.reversed .face img { transform: rotate(180deg); }
-
-
-    .card-copy { padding: 18px 18px 20px; }
-
-    .slot {
-      margin: 0 0 5px;
+    .spread-reading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 22px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .55s ease, transform .7s cubic-bezier(.2,.8,.2,1);
+      pointer-events: none;
+    }
+    .spread-num { font-family: var(--serif); font-size: 12px; letter-spacing: .42em; color: rgba(255,246,220,.6); }
+    .spread-kw {
+      margin-top: 6px;
       color: var(--gold);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .19em;
+      font-family: var(--serif);
+      font-size: 13px;
+      letter-spacing: .3em;
       text-transform: uppercase;
     }
-
-    .card-copy h3 {
-      margin-bottom: 3px;
-      font-size: 24px;
-      line-height: 1.1;
+    .spread-rule {
+      position: relative;
+      width: 72px;
+      height: 1px;
+      margin: 16px 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
     }
-
-    .keyword {
-      margin: 0 0 14px;
-      color: #7f8090;
-      font-size: 12px;
-      font-style: italic;
+    .spread-rule::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      background: var(--gold);
+      transform: translate(-50%, -50%) rotate(45deg);
     }
-
-    .roast {
+    .spread-text {
       margin: 0;
-      color: #d4d0c5;
+      color: #f6efdc;
       font-family: var(--serif);
       font-size: 15px;
-      line-height: 1.55;
+      font-style: italic;
+      line-height: 1.68;
+      text-shadow: 0 1px 14px rgba(0,0,0,.85);
     }
-
-    .summary {
-      margin-top: 20px;
-      padding: 25px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(225,195,116,.08), rgba(17,20,39,.64));
-    }
-
-    .summary h2 {
-      margin-bottom: 8px;
-      color: var(--gold);
-      font-size: 26px;
-    }
-
-    .summary p {
-      margin: 0;
-      color: #ded9cc;
+    .spread-name {
+      color: #f3e7c4;
       font-family: var(--serif);
-      font-size: 18px;
-      line-height: 1.55;
+      font-size: 19px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .spread-name small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 10px;
+      letter-spacing: .32em;
+    }
+
+    /* Open: the card blurs into the background and its reading rises out of it. */
+    .spread-card.is-open .spread-face,
+    .spread-card:focus-visible .spread-face { filter: blur(7px) brightness(.3) saturate(.6); transform: scale(1.07); }
+    .spread-card.reversed.is-open .spread-face,
+    .spread-card.reversed:focus-visible .spread-face { transform: rotate(180deg) scale(1.07); }
+    .spread-card.is-open .spread-reading,
+    .spread-card:focus-visible .spread-reading { opacity: 1; transform: none; transition-delay: .12s; }
+    .spread-card.is-open .spread-frame,
+    .spread-card:focus-visible .spread-frame {
+      animation: none;
+      transform: translateY(-6px);
+      box-shadow: 0 0 0 1px #fff1c8, 0 0 60px rgba(246,214,140,.5), 0 26px 50px rgba(0,0,0,.6);
+    }
+    .spread.has-open .spread-card:not(.is-open):not(:focus-visible) { filter: brightness(.5) saturate(.7); }
+
+    .spread-hint {
+      margin: -6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .26em;
+      text-transform: uppercase;
+      transition: opacity .6s ease;
+    }
+    .spread.has-open + .spread-hint { opacity: 0; }
+
+    .verdict { max-width: 640px; margin-top: 6px; }
+    .verdict-ornament { color: var(--gold); font-size: 12px; letter-spacing: .8em; }
+    .verdict h2 {
+      margin: 10px 0 12px;
+      color: var(--gold);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .36em;
+      text-transform: uppercase;
+    }
+    .verdict p { margin: 0; color: #e8e1cf; font-family: var(--serif); font-size: 18px; line-height: 1.72; }
+
+    .again {
+      width: auto;
+      padding: 12px 30px;
+      border: 1px solid rgba(230,196,106,.6);
+      border-radius: 999px;
+      color: #f3e7c4;
+      background: rgba(8, 8, 24, .45);
+      font-family: var(--serif);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .again:hover:not(:disabled) { background: rgba(230,196,106,.14); filter: none; }
+
+    @media (max-width: 760px) {
+      .spread { flex-direction: column; align-items: center; gap: 30px; }
+      .spread-frame { width: min(74vw, 300px); }
+      .reading-inner { padding-top: 34px; }
+      .verdict p { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .spread.is-awake .spread-frame { animation: none; box-shadow: 0 0 0 1px #fff1c8, 0 0 30px rgba(246,214,140,.45); }
+      .spread-card, .spread-face, .spread-reading { transition: none; }
     }
 
     footer {
@@ -284,14 +380,9 @@
       .draw-panel { padding: 18px; }
       .input-row { flex-direction: column; }
       button { width: 100%; }
-      .reading-card { grid-template-columns: 72px 1fr; }
-      .face { margin: 14px 0 14px 14px; }
-      .card-copy { padding: 16px; }
-      .roast { font-size: 14px; }
     }
 
     @media (max-width: 420px) {
-      .reading-card { grid-template-columns: 64px 1fr; }
       h1 { font-size: 40px; }
     }
   </style>
@@ -322,21 +413,31 @@
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="result" class="result" hidden>
-        <div class="account">
-          <img id="avatar" class="avatar" alt="" width="46" height="46">
-          <div>
-            <strong id="account-name"></strong>
-            <span id="account-meta"></span>
-          </div>
+      <section id="result" class="reading" hidden aria-labelledby="reading-title">
+        <div class="reading-backdrop" aria-hidden="true"></div>
+        <div class="reading-inner">
+          <header class="reading-head">
+            <p class="eyebrow" id="reading-title">Your reading</p>
+            <div class="account">
+              <img id="avatar" class="avatar" alt="" width="40" height="40">
+              <div>
+                <strong id="account-name"></strong>
+                <span id="account-meta"></span>
+              </div>
+            </div>
+          </header>
+
+          <div id="cards" class="spread"></div>
+          <p id="spread-hint" class="spread-hint"></p>
+
+          <article class="verdict">
+            <div class="verdict-ornament" aria-hidden="true">✦ ✦ ✦</div>
+            <h2>The verdict</h2>
+            <p id="summary"></p>
+          </article>
+
+          <button id="again" class="again" type="button">Draw again</button>
         </div>
-
-        <div id="cards" class="cards"></div>
-
-        <article class="summary">
-          <h2>The verdict</h2>
-          <p id="summary"></p>
-        </article>
       </section>
     </main>
 
@@ -345,7 +446,7 @@
     </footer>
   </div>
 
-  <script src="tarot-loading/tarot-loading.js?v=4"></script>
+  <script src="tarot-loading/tarot-loading.js?v=5"></script>
   <script>
     (() => {
       "use strict";
@@ -360,7 +461,14 @@
       const avatarEl = document.getElementById("avatar");
       const accountName = document.getElementById("account-name");
       const accountMeta = document.getElementById("account-meta");
+      const hint = document.getElementById("spread-hint");
+      const backdrop = result.querySelector(".reading-backdrop");
+      const againButton = document.getElementById("again");
       const SLOT_LABEL = { past: "Past", present: "Present", future: "Future" };
+      const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+        "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+      const canHover = window.matchMedia("(hover: hover)").matches;
+      let scene = null; // starry background behind the reading
 
       let deckPromise = null;
       let busy = false;
@@ -401,48 +509,106 @@
         avatarEl.hidden = false;
       }
 
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      // Open one card (its reading shows, the background takes its mood) or close all.
+      function openCard(article, card) {
+        cardsEl.querySelectorAll(".spread-card.is-open").forEach((c) => { if (c !== article) c.classList.remove("is-open"); });
+        if (article) article.classList.add("is-open");
+        cardsEl.classList.toggle("has-open", !!article);
+        if (scene) scene.setMood(article ? card : null);
+      }
+
       async function renderReading(data, deck) {
         cardsEl.replaceChildren();
+        cardsEl.classList.remove("is-shown", "is-awake", "has-open");
         renderAccount(data.user);
+        hint.textContent = canHover ? "Hover over a card to read it" : "Tap a card to read it";
 
-        data.cards.forEach((card) => {
+        data.cards.forEach((card, i) => {
           const meta = deck[String(card.card_id)] || {};
-          const article = document.createElement("article");
-          article.className = "reading-card" + (card.is_upright ? "" : " reversed");
-
-          const face = document.createElement("div");
-          face.className = "face";
-          const img = document.createElement("img");
-          img.src = cardFace(card.card_id);
-          img.alt = `${meta.name_en || "Tarot card"} ${card.is_upright ? "upright" : "reversed"}`;
-          img.loading = "lazy";
-          face.append(img);
-
-          const copy = document.createElement("div");
-          copy.className = "card-copy";
-          const slot = document.createElement("p");
-          slot.className = "slot";
-          slot.textContent = SLOT_LABEL[card.slot] || card.slot;
-          const title = document.createElement("h3");
-          title.textContent = meta.name_en || `Card ${card.card_id}`;
-          const keyword = document.createElement("p");
-          keyword.className = "keyword";
+          const name = meta.name_en || `Card ${card.card_id}`;
           const orientation = card.is_upright ? "upright" : "reversed";
-          const word = meta[orientation]?.keyword || "";
-          keyword.textContent = card.is_upright ? word : ["Reversed", word].filter(Boolean).join(" · ");
-          const roast = document.createElement("p");
-          roast.className = "roast";
-          // The API repeats "The Magician (upright):" at the start; the card title already says it.
-          roast.textContent = String(card.roast || "").replace(/^[^:]{2,40}\((upright|reversed)\)\s*[:：]\s*/i, "");
-          copy.append(slot, title, keyword, roast);
+          const keyword = meta[orientation]?.keyword || "";
+          // The API repeats "The Magician (upright):" at the start; the card already says it.
+          const text = String(card.roast || "").replace(/^[^:]{2,40}\((upright|reversed)\)\s*[:：]\s*/i, "");
+          const slot = SLOT_LABEL[card.slot] || card.slot;
 
-          article.append(face, copy);
+          const article = el("article", "spread-card" + (card.is_upright ? "" : " reversed"));
+          article.style.setProperty("--i", i);
+          article.tabIndex = 0;
+          article.setAttribute("aria-label",
+            `${slot}: ${name}${card.is_upright ? "" : ", reversed"}. ${keyword ? keyword + ". " : ""}${text}`);
+
+          const frame = el("div", "spread-frame");
+          const img = el("img", "spread-face");
+          img.src = cardFace(card.card_id);
+          img.alt = "";
+          const reading = el("div", "spread-reading");
+          reading.setAttribute("aria-hidden", "true");
+          reading.append(
+            el("span", "spread-num", ROMAN[card.card_id] || ""),
+            el("span", "spread-kw", card.is_upright ? keyword : ["Reversed", keyword].filter(Boolean).join(" · ")),
+            el("span", "spread-rule"),
+            el("p", "spread-text", text)
+          );
+          frame.append(img, reading);
+
+          const title = el("div", "spread-name", name);
+          if (!card.is_upright) title.append(el("small", "", "Reversed"));
+          article.append(el("span", "spread-slot", slot), frame, title);
+
+          if (canHover) {
+            // Mouse: open while the pointer is over the card; keyboard: open while focused.
+            article.addEventListener("mouseenter", () => openCard(article, card));
+            article.addEventListener("mouseleave", () => openCard(null));
+            article.addEventListener("focus", () => openCard(article, card));
+            article.addEventListener("blur", () => openCard(null));
+          } else {
+            // Touch: tap to open, tap again (or tap elsewhere) to close.
+            article.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openCard(article.classList.contains("is-open") ? null : article, card);
+            });
+          }
           cardsEl.append(article);
         });
 
         summaryEl.textContent = data.summary;
-        result.hidden = false;
       }
+
+      // Switch from the draw animation to the reading. The reading has the same starry
+      // background, so fading the animation out reveals it without a visible seam.
+      async function showReading() {
+        document.body.classList.add("is-reading");
+        result.hidden = false;
+        window.scrollTo(0, 0);
+        if (!scene) scene = TarotLoader.createScene(backdrop);
+        backdrop.classList.add("is-reading");
+        scene.setMood(null);
+        requestAnimationFrame(() => cardsEl.classList.add("is-shown"));
+        await TarotLoader.hide();
+        setTimeout(() => cardsEl.classList.add("is-awake"), 500); // cards start to glow
+      }
+
+      function closeReading() {
+        openCard(null);
+        if (scene) { scene.destroy(); scene = null; }
+        result.hidden = true;
+        document.body.classList.remove("is-reading");
+        setStatus("");
+        input.value = "";
+        input.focus();
+      }
+
+      againButton.addEventListener("click", closeReading);
+      // On touch screens, tapping outside the cards closes an open reading.
+      result.addEventListener("click", () => { if (!canHover) openCard(null); });
 
       async function drawReading(event) {
         event.preventDefault();
@@ -486,11 +652,7 @@
           // then fade the animation out on "Read your cards" and bring the reading into view.
           await renderReading(data, deck);
           await TarotLoader.reveal(data, { continueLabel: "Read your cards" });
-          await TarotLoader.hide();
-          setStatus("The cards are face up. Fate has notes.");
-          result.setAttribute("tabindex", "-1");
-          result.scrollIntoView({ behavior: "smooth", block: "start" });
-          result.focus({ preventScroll: true });
+          await showReading();
         } catch (error) {
           await TarotLoader.hide();
           const message = error.name === "AbortError"
