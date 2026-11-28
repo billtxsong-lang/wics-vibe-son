@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Tarot | Song Tianxiang</title>
+  <meta name="description" content="Draw a past, present, and future tarot reading from your public GitHub history.">
+  <meta name="theme-color" content="#0b0d1a">
+  <link rel="stylesheet" href="tarot-loading/tarot-loading.css">
+  <style>
+    :root {
+      --bg: #080a14;
+      --panel: rgba(17, 20, 39, .78);
+      --line: rgba(225, 195, 116, .22);
+      --gold: #e1c374;
+      --gold-soft: rgba(225, 195, 116, .12);
+      --ink: #f3efe5;
+      --muted: #9b9aab;
+      --danger: #ffb4a8;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { color-scheme: dark; scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 15% -10%, rgba(89, 73, 154, .38), transparent 45%),
+        radial-gradient(ellipse at 88% 8%, rgba(28, 83, 105, .3), transparent 40%),
+        linear-gradient(180deg, #090b17 0%, #080a14 55%, #060712 100%);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .45;
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(255,255,255,.55) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 72% 16%, rgba(255,255,255,.35) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 44% 74%, rgba(255,255,255,.45) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 91% 66%, rgba(255,255,255,.3) 0 1px, transparent 1.5px);
+      background-size: 220px 220px, 310px 310px, 260px 260px, 350px 350px;
+      mix-blend-mode: screen;
+    }
+
+    .shell {
+      position: relative;
+      width: min(1080px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 64px 0 56px;
+    }
+
+    header { max-width: 760px; margin-bottom: 38px; }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin-top: 0; }
+
+    h1 {
+      margin-bottom: 14px;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: .98;
+      letter-spacing: -.035em;
+    }
+
+    .lede {
+      max-width: 640px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(20, 23, 45, .84), rgba(12, 14, 28, .8));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255,255,255,.035);
+      backdrop-filter: blur(16px);
+    }
+
+    .draw-panel { padding: 24px; }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .input-row { display: flex; gap: 12px; }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 15px 17px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      outline: none;
+      color: var(--ink);
+      background: rgba(3, 5, 13, .58);
+      font: inherit;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    input:focus {
+      border-color: rgba(225, 195, 116, .62);
+      box-shadow: 0 0 0 3px rgba(225, 195, 116, .1);
+    }
+
+    input::placeholder { color: #77788a; }
+
+    button {
+      flex: 0 0 auto;
+      padding: 15px 25px;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      color: #15130b;
+      background: var(--gold);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, filter .2s, opacity .2s;
+    }
+
+    button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    button:disabled { cursor: wait; opacity: .55; transform: none; }
+
+    .hint {
+      margin: 12px 0 0;
+      color: #7f8090;
+      font-size: 13px;
+    }
+
+    .status {
+      min-height: 26px;
+      margin: 20px 2px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status.error { color: var(--danger); }
+
+    .result { margin-top: 30px; }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #171a2c;
+      object-fit: cover;
+    }
+
+    .account strong { display: block; font-size: 15px; }
+    .account span { color: var(--muted); font-size: 13px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .reading-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: 0 20px 44px rgba(0,0,0,.28);
+    }
+
+    .face {
+      position: relative;
+      aspect-ratio: 3 / 5;
+      overflow: hidden;
+      background: #111327;
+    }
+
+    .face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform-origin: center;
+    }
+
+    .reading-card.reversed .face img { transform: rotate(180deg); }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 9px;
+      border: 1px solid rgba(225,195,116,.45);
+      border-radius: 999px;
+      color: var(--gold);
+      background: rgba(7, 8, 17, .76);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+
+    .card-copy { padding: 18px 18px 20px; }
+
+    .slot {
+      margin: 0 0 5px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .card-copy h3 {
+      margin-bottom: 3px;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .keyword {
+      margin: 0 0 14px;
+      color: #7f8090;
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    .roast {
+      margin: 0;
+      color: #d4d0c5;
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .summary {
+      margin-top: 20px;
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(225,195,116,.08), rgba(17,20,39,.64));
+    }
+
+    .summary h2 {
+      margin-bottom: 8px;
+      color: var(--gold);
+      font-size: 26px;
+    }
+
+    .summary p {
+      margin: 0;
+      color: #ded9cc;
+      font-family: var(--serif);
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    footer {
+      margin-top: 42px;
+      color: #6f7081;
+      font-size: 12px;
+    }
+
+    footer a { color: #9d9aae; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 640px); padding-top: 40px; }
+      .draw-panel { padding: 18px; }
+      .input-row { flex-direction: column; }
+      button { width: 100%; }
+      .cards { grid-template-columns: 1fr; }
+      .reading-card { display: grid; grid-template-columns: 130px 1fr; }
+      .face { aspect-ratio: 3 / 5; }
+      .card-copy { padding: 16px; }
+      .roast { font-size: 14px; }
+    }
+
+    @media (max-width: 420px) {
+      .reading-card { grid-template-columns: 104px 1fr; }
+      h1 { font-size: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <p class="eyebrow">WICS VIBE SON · GITHUB TAROT</p>
+      <h1>Let your commits tell the future.</h1>
+      <p class="lede">
+        Three cards, one real GitHub history. The deck reads your public repos,
+        commits, and late-night pushes — then says what it sees.
+      </p>
+    </header>
+
+    <main>
+      <section class="panel draw-panel" aria-labelledby="draw-label">
+        <form id="reading-form">
+          <label id="draw-label" for="github-id">GitHub username or profile URL</label>
+          <div class="input-row">
+            <input id="github-id" name="github_id" type="text" autocomplete="off"
+                   spellcheck="false" placeholder="octocat or github.com/octocat"
+                   value="billtxsong-lang" required>
+            <button id="draw-button" type="submit">Draw the cards</button>
+          </div>
+          <p class="hint">Public data only. No login, no OAuth, no repo access.</p>
+        </form>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="result" class="result" hidden>
+        <div class="account">
+          <img id="avatar" class="avatar" alt="" width="46" height="46">
+          <div>
+            <strong id="account-name"></strong>
+            <span id="account-meta"></span>
+          </div>
+        </div>
+
+        <div id="cards" class="cards"></div>
+
+        <article class="summary">
+          <h2>The verdict</h2>
+          <p id="summary"></p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      Built by Song Tianxiang · <a href="/" rel="home">songtianxiang.com</a>
+    </footer>
+  </div>
+
+  <script src="tarot-loading/tarot-loading.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const form = document.getElementById("reading-form");
+      const input = document.getElementById("github-id");
+      const button = document.getElementById("draw-button");
+      const status = document.getElementById("status");
+      const result = document.getElementById("result");
+      const cardsEl = document.getElementById("cards");
+      const summaryEl = document.getElementById("summary");
+      const avatarEl = document.getElementById("avatar");
+      const accountName = document.getElementById("account-name");
+      const accountMeta = document.getElementById("account-meta");
+      const SLOT_LABEL = { past: "Past", present: "Present", future: "Future" };
+
+      let deckPromise = null;
+      let busy = false;
+
+      function getDeck() {
+        if (!deckPromise) {
+          deckPromise = fetch("assets/tarot_deck.json", { cache: "no-store" })
+            .then((response) => {
+              if (!response.ok) throw new Error("Could not load the tarot deck.");
+              return response.json();
+            });
+        }
+        return deckPromise;
+      }
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+      }
+
+      function setBusy(value) {
+        busy = value;
+        button.disabled = value;
+        input.disabled = value;
+        button.textContent = value ? "Reading…" : "Draw the cards";
+      }
+
+      function cardFace(id) {
+        return `assets/cards/${String(id).padStart(2, "0")}.webp`;
+      }
+
+      function renderAccount(user) {
+        accountName.textContent = user.id;
+        accountMeta.textContent = `${Number(user.joined_years).toFixed(1)} years on GitHub`;
+        avatarEl.src = user.avatar;
+        avatarEl.alt = `${user.id}'s GitHub avatar`;
+        avatarEl.onerror = () => { avatarEl.hidden = true; };
+        avatarEl.hidden = false;
+      }
+
+      async function renderReading(data, deck) {
+        cardsEl.replaceChildren();
+        renderAccount(data.user);
+
+        data.cards.forEach((card) => {
+          const meta = deck[String(card.card_id)] || {};
+          const article = document.createElement("article");
+          article.className = "reading-card" + (card.is_upright ? "" : " reversed");
+
+          const face = document.createElement("div");
+          face.className = "face";
+          const img = document.createElement("img");
+          img.src = cardFace(card.card_id);
+          img.alt = `${meta.name_en || "Tarot card"} ${card.is_upright ? "upright" : "reversed"}`;
+          img.loading = "lazy";
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = card.is_upright ? "Upright" : "Reversed";
+          face.append(img, badge);
+
+          const copy = document.createElement("div");
+          copy.className = "card-copy";
+          const slot = document.createElement("p");
+          slot.className = "slot";
+          slot.textContent = SLOT_LABEL[card.slot] || card.slot;
+          const title = document.createElement("h3");
+          title.textContent = meta.name_en || `Card ${card.card_id}`;
+          const keyword = document.createElement("p");
+          keyword.className = "keyword";
+          const orientation = card.is_upright ? "upright" : "reversed";
+          keyword.textContent = meta[orientation]?.keyword || orientation;
+          const roast = document.createElement("p");
+          roast.className = "roast";
+          roast.textContent = card.roast;
+          copy.append(slot, title, keyword, roast);
+
+          article.append(face, copy);
+          cardsEl.append(article);
+        });
+
+        summaryEl.textContent = data.summary;
+        result.hidden = false;
+      }
+
+      async function drawReading(event) {
+        event.preventDefault();
+        if (busy) return;
+
+        const githubId = input.value.trim();
+        if (!githubId) {
+          setStatus("Enter a GitHub username or profile URL.", true);
+          input.focus();
+          return;
+        }
+
+        setBusy(true);
+        setStatus("Consulting the deck…");
+        result.hidden = true;
+        TarotLoader.show({ text: "Shuffling your GitHub history" });
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 30000);
+
+        try {
+          const response = await fetch("api/tarot.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              github_id: githubId,
+              tz_offset: -new Date().getTimezoneOffset()
+            }),
+            signal: controller.signal
+          });
+
+          const data = await response.json().catch(() => ({ error: "Invalid JSON from the server." }));
+          if (!response.ok || data.error) {
+            throw new Error(data.error || `The reading failed (HTTP ${response.status}).`);
+          }
+
+          const deck = await getDeck();
+          await TarotLoader.reveal(data.cards);
+          await renderReading(data, deck);
+          setStatus("The cards are face up. Fate has notes.");
+          window.setTimeout(() => { TarotLoader.hide(); }, 5000);
+        } catch (error) {
+          await TarotLoader.hide();
+          const message = error.name === "AbortError"
+            ? "The reading took too long. Try again."
+            : (error.message || "Something went wrong.");
+          setStatus(message, true);
+        } finally {
+          clearTimeout(timeout);
+          setBusy(false);
+        }
+      }
+
+      form.addEventListener("submit", drawReading);
+    })();
+  </script>
+</body>
+</html>

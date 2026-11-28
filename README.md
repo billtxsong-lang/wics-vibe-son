@@ -90,6 +90,12 @@ curl -X POST http://127.0.0.1:8080/api/tarot.php \
 `https://github.com/billtxsong-lang`. `tz_offset` is the user's UTC offset in
 minutes and defaults to `480`.
 
+### Landing page
+
+`frontend/index.html` is the user-facing GitHub Tarot page. It is written to be
+served with `api/`, `assets/`, and `tarot-loading/` as sibling paths, then calls
+`api/tarot.php` and reveals the returned cards through `tarot-loading.js`.
+
 ### Response
 
 ```json
